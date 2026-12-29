@@ -1,0 +1,22 @@
+id: search-capacity-17087
+title: Search and recommendation performance and capacity engineering
+category: B4
+difficulty: hard
+description: Govern a multi shard inverted index and recall rerank pipeline under a deterministic cost model, with cache admission, segment merge snapshots, recall quotas, feature missing degradation, and shard rebalance.
+instruction: instruction.md
+workspace: workspace
+entrypoint: searchcap.py
+timeout_seconds: 7200
+resources:
+  cpu: 2
+  memory_mb: 4096
+  network: none
+verifier:
+  command: python3 -m unittest discover -s tests -v
+  tests: tests/
+solution:
+  command: bash solution/solve.sh
+  reference_patch: solution/reference.patch
+  alt_patch: solution/alt_impl.patch
+milestones: milestones/DAG.json
+license: MIT
