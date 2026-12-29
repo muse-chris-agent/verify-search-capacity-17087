@@ -11,7 +11,9 @@
       "qa_artifacts/run_model_trial.py"
     ],
     "importlib": [
-      "qa_artifacts/run_milestones.py"
+      "qa_artifacts/run_milestones.py",
+      "qa_artifacts/run_mutants.py",
+      "qa_artifacts/run_negative_controls.py"
     ],
     "json": [
       "qa_artifacts/run_milestones.py",
@@ -25,6 +27,7 @@
       "qa_artifacts/run_mutants.py",
       "qa_artifacts/run_negative_controls.py",
       "qa_artifacts/spdx_scan.py",
+      "solution/apply_patch.py",
       "tests/test_anti_cheat.py",
       "tests/test_search_capacity.py"
     ],
@@ -32,6 +35,7 @@
       "workspace/searchcap.py"
     ],
     "re": [
+      "solution/apply_patch.py",
       "tests/test_anti_cheat.py",
       "workspace/searchcap.py"
     ],
@@ -45,7 +49,6 @@
       "qa_artifacts/run_negative_controls.py"
     ],
     "subprocess": [
-      "qa_artifacts/run_milestones.py",
       "qa_artifacts/run_model_trial.py",
       "qa_artifacts/run_mutants.py",
       "qa_artifacts/run_negative_controls.py"
@@ -56,6 +59,7 @@
       "qa_artifacts/run_mutants.py",
       "qa_artifacts/run_negative_controls.py",
       "qa_artifacts/spdx_scan.py",
+      "solution/apply_patch.py",
       "tests/test_search_capacity.py"
     ],
     "tempfile": [

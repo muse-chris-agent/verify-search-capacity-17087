@@ -4,6 +4,8 @@
 # Container path: docker compose build, then docker compose run verifier
 # The script stages isolated copies under a temp directory and never
 # modifies the repository, so checksums stay valid after a run.
+# Patches are applied by solution/apply_patch.py (pure Python), so
+# no external patch or git binary is needed in python:3.12-slim.
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
@@ -18,7 +20,7 @@ stage() {
   cp docker-compose.yml "$TMP/$1/"
   find "$TMP/$1" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null
   if [ -n "$2" ]; then
-    (cd "$TMP/$1" && patch -p1 -s -i "solution/$2") || return 1
+    (cd "$TMP/$1" && python3 solution/apply_patch.py "solution/$2") || return 1
   fi
 }
 

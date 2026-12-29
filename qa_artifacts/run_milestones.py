@@ -14,11 +14,19 @@ import importlib.util
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def _apply_patch(patch_name, tmp):
+    # Pure Python unified diff applier: python:3.12-slim has no
+    # external patch or git binary.
+    spec = importlib.util.spec_from_file_location(
+        "apply_patch", os.path.join(ROOT, "solution", "apply_patch.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.apply_patch(os.path.join(tmp, "solution", patch_name), root=tmp)
 
 
 def load_reference():
@@ -26,11 +34,7 @@ def load_reference():
     for name in ("workspace", "solution"):
         shutil.copytree(os.path.join(ROOT, name), os.path.join(tmp, name),
                         ignore=shutil.ignore_patterns("__pycache__"))
-    proc = subprocess.run(
-        ["patch", "-p1", "-i", os.path.join("solution", "reference.patch")],
-        cwd=tmp, capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise RuntimeError("reference patch failed: " + proc.stdout + proc.stderr)
+    _apply_patch("reference.patch", tmp)
     path = os.path.join(tmp, "workspace", "searchcap.py")
     spec = importlib.util.spec_from_file_location("searchcap_ref", path)
     module = importlib.util.module_from_spec(spec)

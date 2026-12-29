@@ -7,9 +7,18 @@ contract area the way a shortcut submission would. The verifier suite
 must fail every control. Exit code 0 means all controls rejected.
 """
 
-import os, shutil, subprocess, sys, tempfile
+import importlib.util, os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def _apply_patch(patch_name, tmp):
+    # Pure Python unified diff applier: python:3.12-slim has no
+    # external patch or git binary.
+    spec = importlib.util.spec_from_file_location(
+        "apply_patch", os.path.join(ROOT, "solution", "apply_patch.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.apply_patch(os.path.join(tmp, "solution", patch_name), root=tmp)
 
 def stage(patch_name=None):
     tmp = tempfile.mkdtemp(prefix="searchcap-qa-")
@@ -18,11 +27,7 @@ def stage(patch_name=None):
                         ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(os.path.join(ROOT, "docker-compose.yml"), tmp)
     if patch_name:
-        proc = subprocess.run(
-            ["patch", "-p1", "-i", os.path.join("solution", patch_name)],
-            cwd=tmp, capture_output=True, text=True)
-        if proc.returncode != 0:
-            raise RuntimeError("patch failed: " + proc.stdout + proc.stderr)
+        _apply_patch(patch_name, tmp)
     return tmp
 
 def run_suite(tmp):

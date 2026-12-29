@@ -18,7 +18,10 @@ mutation testing show the suite rejects partial and cheating work.
 1. task.yaml and instruction.md define the task contract.
 2. workspace/searchcap.py is the naive starter the solver edits.
 3. tests/ holds the behavior only verifier suite.
-4. solution/ holds solve.sh plus reference and alternative patches.
+4. solution/ holds solve.sh, the reference and alternative patches,
+   and apply_patch.py, a pure Python unified diff applier, so
+   verification needs no external patch or git binary (neither is
+   present in the python:3.12-slim image).
 5. qa_artifacts/ holds the verification entrypoint, real run logs,
    mutation and milestone reports, the model trial record, the anti
    cheat audit, and the checksum manifest.
