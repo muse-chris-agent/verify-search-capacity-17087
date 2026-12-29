@@ -24,8 +24,8 @@ component is used, vendored, or required at build or run time.
 | python:3.12-slim base image | Docker official image | PSF-2.0 and MIT style component licenses |
 
 Standard library modules imported across the repository are limited to
-collections, hashlib, json, math, os, random, re, shutil, subprocess,
-sys, tempfile, time, unittest, and zlib. The subprocess and tempfile
+collections, datetime, hashlib, importlib, json, math, os, random,
+re, shutil, subprocess, sys, tempfile, time, unittest, and zlib. The subprocess and tempfile
 imports appear only in verification scripts under qa_artifacts, never
 in the solver workspace. qa_artifacts/spdx_scan.py rechecks this
 inventory mechanically and writes qa_artifacts/spdx_inventory.json.

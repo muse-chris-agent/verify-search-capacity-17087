@@ -1,0 +1,14 @@
+{
+  "expected": {
+    "cost_doc_fetch_2": 22,
+    "cost_p50": 253,
+    "cost_p95": 253,
+    "docs": 120,
+    "percentile_95_of_1_to_100": 95,
+    "queries": 40,
+    "seed": 7,
+    "total_docs": 120
+  },
+  "milestone": "m1",
+  "title": "Corpus, replay stream, and cost model"
+}

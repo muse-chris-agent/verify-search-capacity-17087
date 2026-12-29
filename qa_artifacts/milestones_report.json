@@ -1,0 +1,140 @@
+{
+  "checkpoints": {
+    "m1": {
+      "actual": {
+        "cost_doc_fetch_2": 22,
+        "cost_p50": 253,
+        "cost_p95": 253,
+        "docs": 120,
+        "percentile_95_of_1_to_100": 95,
+        "queries": 40,
+        "seed": 7,
+        "total_docs": 120
+      },
+      "expected": {
+        "cost_doc_fetch_2": 22,
+        "cost_p50": 253,
+        "cost_p95": 253,
+        "docs": 120,
+        "percentile_95_of_1_to_100": 95,
+        "queries": 40,
+        "seed": 7,
+        "total_docs": 120
+      },
+      "match": true
+    },
+    "m2": {
+      "actual": {
+        "merged_alpha": [
+          "d01",
+          "d03"
+        ],
+        "merged_bravo": [
+          "d04"
+        ],
+        "snapshot_alpha": [
+          "d01",
+          "d02",
+          "d03"
+        ]
+      },
+      "expected": {
+        "merged_alpha": [
+          "d01",
+          "d03"
+        ],
+        "merged_bravo": [
+          "d04"
+        ],
+        "snapshot_alpha": [
+          "d01",
+          "d02",
+          "d03"
+        ]
+      },
+      "match": true
+    },
+    "m3": {
+      "actual": {
+        "cache_size": 6,
+        "hot_resident": 6,
+        "quota_sum": 100,
+        "quotas": {
+          "graph": 9,
+          "text": 68,
+          "vector": 23
+        },
+        "rerank_degraded": true,
+        "rerank_score": 0.707107,
+        "rerank_trace": [
+          "missing_feature:freshness",
+          "missing_feature:personal"
+        ]
+      },
+      "expected": {
+        "cache_size": 6,
+        "hot_resident": 6,
+        "quota_sum": 100,
+        "quotas": {
+          "graph": 9,
+          "text": 68,
+          "vector": 23
+        },
+        "rerank_degraded": true,
+        "rerank_score": 0.707107,
+        "rerank_trace": [
+          "missing_feature:freshness",
+          "missing_feature:personal"
+        ]
+      },
+      "match": true
+    },
+    "m4": {
+      "actual": {
+        "loads_after": [
+          45,
+          45,
+          45,
+          45
+        ],
+        "loads_before": [
+          120,
+          20,
+          25,
+          15
+        ],
+        "spread_after": 0,
+        "variance_after": 0.0,
+        "variance_before": 1887.5
+      },
+      "expected": {
+        "loads_after": [
+          45,
+          45,
+          45,
+          45
+        ],
+        "loads_before": [
+          120,
+          20,
+          25,
+          15
+        ],
+        "spread_after": 0,
+        "variance_after": 0.0,
+        "variance_before": 1887.5
+      },
+      "match": true
+    }
+  },
+  "dag_acyclic": true,
+  "milestones": [
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+  ],
+  "problems": [],
+  "trace_rows": 4,
+  "verdict": "pass"
+}

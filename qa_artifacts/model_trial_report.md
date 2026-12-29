@@ -1,0 +1,54 @@
+# Model trial report
+
+Trial time (UTC): 2026-12-29T06:56:23Z
+
+The trial ran in an isolated temporary copy containing only
+instruction.md and the starter workspace. Tests, solution,
+checkpoints, and qa_artifacts were not present while the
+attempt was made. The verifier suite was copied in only
+afterwards, for scoring.
+
+The scripted partial solver fixed cache admission only: a key
+needs two requests before it may enter the cache. It left
+sharding, ranking, segment merge, quotas, rerank degradation,
+rebalance, and the cost model at starter behavior.
+
+Measured outcome: 24 of 52 tests passed, 28 failed, in 1.08
+seconds of wall time for staging, attempt, and scoring.
+
+Reading of the result: the cache contract area is reachable
+from the instruction alone, and the remaining failures map to
+contract areas the attempt never touched, not to ambiguous
+wording. No instruction change was needed after the trial;
+the failure list below is the real scoring output.
+
+Failed tests:
+
+1. test_capacity_report_and_budget_verdicts (test_search_capacity.TestCorpusReplayCapacity.test_capacity_report_and_budget_verdicts)
+1. test_corpus_deterministic_per_seed (test_search_capacity.TestCorpusReplayCapacity.test_corpus_deterministic_per_seed)
+1. test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)
+1. test_estimate_cost_rejects_unknown_and_negative (test_search_capacity.TestCostModel.test_estimate_cost_rejects_unknown_and_negative)
+1. test_estimate_cost_uses_fixed_weights (test_search_capacity.TestCostModel.test_estimate_cost_uses_fixed_weights)
+1. test_percentile_nearest_rank (test_search_capacity.TestCostModel.test_percentile_nearest_rank)
+1. test_percentile_rejects_empty_and_bad_pct (test_search_capacity.TestCostModel.test_percentile_rejects_empty_and_bad_pct)
+1. test_documents_spread_across_shards (test_search_capacity.TestIndexAndSearch.test_documents_spread_across_shards)
+1. test_duplicate_doc_id_keeps_last_version (test_search_capacity.TestIndexAndSearch.test_duplicate_doc_id_keeps_last_version)
+1. test_search_category_filter (test_search_capacity.TestIndexAndSearch.test_search_category_filter)
+1. test_search_multi_term_sums_distinct_terms (test_search_capacity.TestIndexAndSearch.test_search_multi_term_sums_distinct_terms)
+1. test_search_ranks_by_term_frequency_then_id (test_search_capacity.TestIndexAndSearch.test_search_ranks_by_term_frequency_then_id)
+1. test_search_tenant_filter (test_search_capacity.TestIndexAndSearch.test_search_tenant_filter)
+1. test_search_tie_breaks_by_doc_id (test_search_capacity.TestIndexAndSearch.test_search_tie_breaks_by_doc_id)
+1. test_upsert_replaces_stale_terms (test_search_capacity.TestIndexAndSearch.test_upsert_replaces_stale_terms)
+1. test_rebalance_documents_preserves_multiset (test_search_capacity.TestRebalance.test_rebalance_documents_preserves_multiset)
+1. test_rebalance_reduces_spread_and_preserves_total (test_search_capacity.TestRebalance.test_rebalance_reduces_spread_and_preserves_total)
+1. test_quota_respects_demand_caps (test_search_capacity.TestRecallQuotas.test_quota_respects_demand_caps)
+1. test_quota_sum_matches_budget (test_search_capacity.TestRecallQuotas.test_quota_sum_matches_budget)
+1. test_quota_zero_budget_and_zero_demand (test_search_capacity.TestRecallQuotas.test_quota_zero_budget_and_zero_demand)
+1. test_rerank_all_features_missing_uses_base_score (test_search_capacity.TestRerank.test_rerank_all_features_missing_uses_base_score)
+1. test_rerank_full_features_weighted_average (test_search_capacity.TestRerank.test_rerank_full_features_weighted_average)
+1. test_rerank_missing_feature_degrades_with_trace (test_search_capacity.TestRerank.test_rerank_missing_feature_degrades_with_trace)
+1. test_rerank_tie_breaks_by_doc_id (test_search_capacity.TestRerank.test_rerank_tie_breaks_by_doc_id)
+1. test_merge_dedupes_sorts_and_drops_tombstones (test_search_capacity.TestSegments.test_merge_dedupes_sorts_and_drops_tombstones)
+1. test_merge_drops_terms_left_empty (test_search_capacity.TestSegments.test_merge_drops_terms_left_empty)
+1. test_snapshot_isolated_from_source_mutation (test_search_capacity.TestSegments.test_snapshot_isolated_from_source_mutation)
+1. test_snapshot_query_sorted_unique_across_segments (test_search_capacity.TestSegments.test_snapshot_query_sorted_unique_across_segments)

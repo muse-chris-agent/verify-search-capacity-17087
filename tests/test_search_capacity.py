@@ -161,7 +161,7 @@ class TestAdmissionCache(unittest.TestCase):
                 cache.get(key)
                 cache.put(key, "value:" + key)
 
-    def test_hot_keys_survive_one_hit_flood(self):
+    def test_hot_keys_survive_one_hit_burst(self):
         cache = sc.AdmissionCache(capacity=8)
         hot = ["hot-%d" % i for i in range(6)]
         self._warm_hot(cache, hot)

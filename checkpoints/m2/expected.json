@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "merged_alpha": [
+      "d01",
+      "d03"
+    ],
+    "merged_bravo": [
+      "d04"
+    ],
+    "snapshot_alpha": [
+      "d01",
+      "d02",
+      "d03"
+    ]
+  },
+  "milestone": "m2",
+  "title": "Sharded index and segment merge snapshots"
+}

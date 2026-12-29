@@ -1,0 +1,35 @@
+{
+  "milestones": [
+    {
+      "checkpoint": "checkpoints/m1",
+      "depends_on": [],
+      "id": "M1",
+      "title": "Corpus, replay stream, and cost model"
+    },
+    {
+      "checkpoint": "checkpoints/m2",
+      "depends_on": [
+        "M1"
+      ],
+      "id": "M2",
+      "title": "Sharded index and segment merge snapshots"
+    },
+    {
+      "checkpoint": "checkpoints/m3",
+      "depends_on": [
+        "M2"
+      ],
+      "id": "M3",
+      "title": "Cache admission, recall quotas, rerank degradation"
+    },
+    {
+      "checkpoint": "checkpoints/m4",
+      "depends_on": [
+        "M2",
+        "M3"
+      ],
+      "id": "M4",
+      "title": "Rebalance and capacity budget verdicts"
+    }
+  ]
+}

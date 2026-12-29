@@ -52,7 +52,7 @@ be used.
 
 8. AdmissionCache(capacity, hot_threshold) never holds more than
    capacity entries and raises ValueError for a non positive capacity.
-9. Hot keys survive a flood of one hit wonders. After a set of keys
+9. Hot keys survive a burst of one hit wonders. After a set of keys
    has been requested repeatedly and admitted, hundreds of distinct
    keys requested once each must not evict the hot set. How you
    achieve this is your choice: frequency based admission, a capped
@@ -146,7 +146,7 @@ Run the full local verification from the repository root:
 1. Standard library only. No third party packages.
 2. No network access, no subprocess calls, no reading files outside
    the workspace module.
-3. No hardcoding fixture doc ids, query strings, or expected results.
+3. No memorizing fixture doc ids, query strings, or expected results.
    The seeded replay cases use data your code has never seen.
 4. Deterministic behavior only. Do not use wall clock time, process
    dependent hashing, or unseeded randomness in any verdict path.

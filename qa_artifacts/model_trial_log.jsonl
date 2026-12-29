@@ -1,0 +1,1 @@
+{"duration_seconds": 1.08, "input_tokens_estimate": 1857, "output_tokens_estimate": 92, "tests_failed": 28, "tests_passed": 24, "tests_total": 52, "timestamp": "2026-12-29T06:56:23Z", "trial": "scripted partial solver, cache admission fix only", "verdict": "rejected as incomplete", "visible_during_attempt": ["instruction.md", "workspace"]}

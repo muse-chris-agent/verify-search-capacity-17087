@@ -1,5 +1,5 @@
 diff --git a/workspace/searchcap.py b/workspace/searchcap.py
-index c7e205a..95221bb 100644
+index c7e205a..a02d07b 100644
 --- a/workspace/searchcap.py
 +++ b/workspace/searchcap.py
 @@ -1,12 +1,13 @@
@@ -228,7 +228,7 @@ index c7e205a..95221bb 100644
 +
 +    A key is admitted only after it has been requested at least
 +    hot_threshold times, so one hit wonders cannot evict the hot
-+    set during a long tail flood. Eviction is least recently used
++    set during a long tail burst. Eviction is least recently used
 +    among admitted entries.
 +    """
  

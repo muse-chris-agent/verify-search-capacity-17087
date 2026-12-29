@@ -1,0 +1,97 @@
+{
+  "copyleft_dependencies": [],
+  "import_sites": {
+    "ast": [
+      "qa_artifacts/spdx_scan.py"
+    ],
+    "collections": [
+      "workspace/searchcap.py"
+    ],
+    "datetime": [
+      "qa_artifacts/run_model_trial.py"
+    ],
+    "importlib": [
+      "qa_artifacts/run_milestones.py"
+    ],
+    "json": [
+      "qa_artifacts/run_milestones.py",
+      "qa_artifacts/run_model_trial.py",
+      "qa_artifacts/run_mutants.py",
+      "qa_artifacts/spdx_scan.py"
+    ],
+    "os": [
+      "qa_artifacts/run_milestones.py",
+      "qa_artifacts/run_model_trial.py",
+      "qa_artifacts/run_mutants.py",
+      "qa_artifacts/run_negative_controls.py",
+      "qa_artifacts/spdx_scan.py",
+      "tests/test_anti_cheat.py",
+      "tests/test_search_capacity.py"
+    ],
+    "random": [
+      "workspace/searchcap.py"
+    ],
+    "re": [
+      "tests/test_anti_cheat.py",
+      "workspace/searchcap.py"
+    ],
+    "searchcap": [
+      "tests/test_search_capacity.py"
+    ],
+    "shutil": [
+      "qa_artifacts/run_milestones.py",
+      "qa_artifacts/run_model_trial.py",
+      "qa_artifacts/run_mutants.py",
+      "qa_artifacts/run_negative_controls.py"
+    ],
+    "subprocess": [
+      "qa_artifacts/run_milestones.py",
+      "qa_artifacts/run_model_trial.py",
+      "qa_artifacts/run_mutants.py",
+      "qa_artifacts/run_negative_controls.py"
+    ],
+    "sys": [
+      "qa_artifacts/run_milestones.py",
+      "qa_artifacts/run_model_trial.py",
+      "qa_artifacts/run_mutants.py",
+      "qa_artifacts/run_negative_controls.py",
+      "qa_artifacts/spdx_scan.py",
+      "tests/test_search_capacity.py"
+    ],
+    "tempfile": [
+      "qa_artifacts/run_milestones.py",
+      "qa_artifacts/run_model_trial.py",
+      "qa_artifacts/run_mutants.py",
+      "qa_artifacts/run_negative_controls.py"
+    ],
+    "time": [
+      "qa_artifacts/run_model_trial.py",
+      "qa_artifacts/run_mutants.py"
+    ],
+    "unittest": [
+      "tests/test_anti_cheat.py",
+      "tests/test_search_capacity.py"
+    ]
+  },
+  "license": "MIT",
+  "problems": [],
+  "stdlib_modules": [
+    "ast",
+    "collections",
+    "datetime",
+    "importlib",
+    "json",
+    "os",
+    "random",
+    "re",
+    "searchcap",
+    "shutil",
+    "subprocess",
+    "sys",
+    "tempfile",
+    "time",
+    "unittest"
+  ],
+  "third_party_dependencies": [],
+  "verdict": "pass"
+}

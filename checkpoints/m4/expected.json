@@ -1,0 +1,21 @@
+{
+  "expected": {
+    "loads_after": [
+      45,
+      45,
+      45,
+      45
+    ],
+    "loads_before": [
+      120,
+      20,
+      25,
+      15
+    ],
+    "spread_after": 0,
+    "variance_after": 0.0,
+    "variance_before": 1887.5
+  },
+  "milestone": "m4",
+  "title": "Rebalance and capacity budget verdicts"
+}

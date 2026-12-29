@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "cache_size": 6,
+    "hot_resident": 6,
+    "quota_sum": 100,
+    "quotas": {
+      "graph": 9,
+      "text": 68,
+      "vector": 23
+    },
+    "rerank_degraded": true,
+    "rerank_score": 0.707107,
+    "rerank_trace": [
+      "missing_feature:freshness",
+      "missing_feature:personal"
+    ]
+  },
+  "milestone": "m3",
+  "title": "Cache admission, recall quotas, rerank degradation"
+}
