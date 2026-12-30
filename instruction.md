@@ -148,8 +148,10 @@ which creates search_runs, shard_loads, query_results, and
 capacity_snapshots. The cache service runs redis:7.2-alpine. The
 api service builds the task image and serves the HTTP API with
 python3 -B searchcap.py serve --host 0.0.0.0 --port 8080 through a
-ThreadingHTTPServer. The solve service mounts only workspace/ and
-runs with no network. The verify service waits for db, cache, and
+ThreadingHTTPServer. The solve service uses the pinned base
+image with no build context, mounts only workspace/, runs with
+no network, a read only root filesystem, dropped capabilities,
+and no-new-privileges. The verify service waits for db, cache, and
 api to become healthy, runs stack-check with persistence, and then
 runs the full test suite with REQUIRE_LIVE_INFRA=1.
 

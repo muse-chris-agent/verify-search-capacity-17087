@@ -233,7 +233,13 @@ class TestComposeLayout(unittest.TestCase):
             "  verify:", 1)[0]
         self.assertIn("./workspace:/app", solve_block)
         self.assertIn("network_mode: " + "none", solve_block)
-        self.assertIn("build: .", solve_block)
+        self.assertNotIn("build:", solve_block)
+        self.assertIn("image: python:3.12.7-slim-bookworm@sha256:",
+                      solve_block)
+        self.assertIn("read_only: true", solve_block)
+        self.assertIn("cap_drop:", solve_block)
+        self.assertIn("no-new-privileges:true", solve_block)
+        self.assertEqual(solve_block.count("./"), 1)
         for marker in ("./test" + "s", "./solu" + "tion", "./aud" + "it",
                        "./check" + "points", "./fixtures",
                        "./instruction.md", "./db/init",

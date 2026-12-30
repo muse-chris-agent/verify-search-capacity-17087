@@ -47,8 +47,10 @@ services on an internal bridge network. The db service is
 postgres:16.4-alpine initialized from db/init/001_schema.sql. The
 cache service is redis:7.2-alpine. The api service serves
 ThreadingHTTPServer endpoints for health, catalog, search runs,
-and stored run reads. The solve service mounts only workspace/
-with no network, so a solver inside that container cannot see
+and stored run reads. The solve service uses the pinned base
+image with no build context, mounts only workspace/ with no
+network, a read only root filesystem, dropped capabilities, and
+no-new-privileges, so a solver inside that container cannot see
 verifier material. The verify service waits for healthy db, cache,
 and api services, persists a stack check run, and then runs the
 full suite with live infrastructure required.

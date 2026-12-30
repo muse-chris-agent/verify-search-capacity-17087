@@ -184,6 +184,18 @@ def main(argv=None):
             problems.append("solve service is not network isolated")
         if "./workspace:/app" not in solve_block:
             problems.append("solve service must mount only the workspace")
+        if "build:" in solve_block:
+            problems.append("solve service must not use a build context")
+        if "image: python:3.12.7-slim-bookworm@sha256:" not in solve_block:
+            problems.append("solve service must use the pinned base image")
+        if "read_only: true" not in solve_block:
+            problems.append("solve service root filesystem must be read only")
+        if "cap_drop:" not in solve_block:
+            problems.append("solve service must drop capabilities")
+        if "no-new-privileges:true" not in solve_block:
+            problems.append("solve service must set no-new-privileges")
+        if solve_block.count("./") != 1:
+            problems.append("solve service must have exactly one bind mount")
 
     skip_names = {"spdx_scan.py", "checksums.sha256",
                   "compliance_scan.txt", "spdx_inventory.json"}

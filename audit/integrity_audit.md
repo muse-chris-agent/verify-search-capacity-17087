@@ -4,9 +4,12 @@ Version v3.0.0.
 
 ## Boundary
 
-The solve compose service mounts only workspace/ and runs with no
-network, so solver code cannot read verifier material or reach the
-database, cache, or API services. The task image copies only
+The solve compose service uses the pinned base image with no
+build context, mounts only workspace/, and runs with no network,
+a read only root filesystem, dropped capabilities, and
+no-new-privileges, so solver code cannot read verifier material
+or reach the database, cache, or API services. The task image
+copies only
 requirements.lock, workspace/, db/init/, fixtures/, and
 instruction.md. Verifier material stays outside the image and
 outside the solve mount.
