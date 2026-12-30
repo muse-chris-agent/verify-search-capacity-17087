@@ -10,8 +10,7 @@ the ThreadingHTTPServer API.
 
 Keep every public function signature unchanged, keep behavior
 deterministic with seeded data and the fixed cost model, and keep
-the operator stack working. The full contract is in instruction.md
-at the repository root. Run python3 -B searchcap.py stack-check
+the operator stack working. Run python3 -B searchcap.py stack-check
 from this directory for a local operator stack report, and
 python3 -B searchcap.py serve --host 127.0.0.1 --port 8080 to
 serve the HTTP API locally.

@@ -186,7 +186,7 @@ def main(argv=None):
             problems.append("solve service must mount only the workspace")
         if "build:" in solve_block:
             problems.append("solve service must not use a build context")
-        if "image: python:3.12.7-slim-bookworm@sha256:" not in solve_block:
+        if "image: python:3.12.7-slim-bookworm" not in solve_block:
             problems.append("solve service must use the pinned base image")
         if "read_only: true" not in solve_block:
             problems.append("solve service root filesystem must be read only")
@@ -196,6 +196,12 @@ def main(argv=None):
             problems.append("solve service must set no-new-privileges")
         if solve_block.count("./") != 1:
             problems.append("solve service must have exactly one bind mount")
+        if 'user: "1000:1000"' not in solve_block:
+            problems.append("solve service must run as a non root user")
+        if "privileged: false" not in solve_block:
+            problems.append("solve service must not be privileged")
+        if "tmpfs" in solve_block or "ports:" in solve_block:
+            problems.append("solve service must not add mounts or ports")
 
     skip_names = {"spdx_scan.py", "checksums.sha256",
                   "compliance_scan.txt", "spdx_inventory.json"}

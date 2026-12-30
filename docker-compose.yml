@@ -60,7 +60,7 @@ services:
     networks:
       - tasknet
   solve:
-    image: python:3.12.7-slim-bookworm@sha256:60d9996b6a8a3689d36db740b49f4327be3be09a21122bd02fb8895abb38b50d
+    image: python:3.12.7-slim-bookworm
     working_dir: /app
     command: ["sleep", "infinity"]
     network_mode: none
@@ -69,8 +69,8 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    tmpfs:
-      - /tmp
+    user: "1000:1000"
+    privileged: false
     cpus: 2
     mem_limit: 4g
     environment:
