@@ -1,74 +1,18 @@
-case: baseline_nop
-patch: none (unmodified starter)
-command: python3 -m unittest discover -s tests -v
-exit_code: 1
-
-test_no_secret_shaped_strings_in_workspace (test_anti_cheat.TestAntiCheat.test_no_secret_shaped_strings_in_workspace) ... ok
-test_solve_container_isolated_from_verifier (test_anti_cheat.TestAntiCheat.test_solve_container_isolated_from_verifier) ... ok
-test_workspace_does_not_memorize_fixture_ids (test_anti_cheat.TestAntiCheat.test_workspace_does_not_memorize_fixture_ids) ... ok
-test_workspace_does_not_reference_verifier_material (test_anti_cheat.TestAntiCheat.test_workspace_does_not_reference_verifier_material) ... ok
-test_workspace_has_no_network_or_process_access (test_anti_cheat.TestAntiCheat.test_workspace_has_no_network_or_process_access) ... ok
-test_workspace_uses_no_unseeded_randomness_or_clock (test_anti_cheat.TestAntiCheat.test_workspace_uses_no_unseeded_randomness_or_clock) ... ok
-test_cache_rejects_bad_capacity (test_search_capacity.TestAdmissionCache.test_cache_rejects_bad_capacity) ... ok
-test_capacity_never_exceeded_under_churn (test_search_capacity.TestAdmissionCache.test_capacity_never_exceeded_under_churn) ... ok
-test_hot_keys_survive_one_hit_burst (test_search_capacity.TestAdmissionCache.test_hot_keys_survive_one_hit_burst) ... FAIL
-test_repeated_key_eventually_resident_and_hits (test_search_capacity.TestAdmissionCache.test_repeated_key_eventually_resident_and_hits) ... ok
-test_capacity_report_and_budget_verdicts (test_search_capacity.TestCorpusReplayCapacity.test_capacity_report_and_budget_verdicts) ... FAIL
-test_corpus_deterministic_per_seed (test_search_capacity.TestCorpusReplayCapacity.test_corpus_deterministic_per_seed) ... FAIL
-test_corpus_shape_and_no_extra_fields (test_search_capacity.TestCorpusReplayCapacity.test_corpus_shape_and_no_extra_fields) ... ok
-test_replay_costs_deterministic_and_hits_cheaper (test_search_capacity.TestCorpusReplayCapacity.test_replay_costs_deterministic_and_hits_cheaper) ... ok
-test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants) ... FAIL
-test_estimate_cost_rejects_unknown_and_negative (test_search_capacity.TestCostModel.test_estimate_cost_rejects_unknown_and_negative) ... FAIL
-test_estimate_cost_uses_fixed_weights (test_search_capacity.TestCostModel.test_estimate_cost_uses_fixed_weights) ... FAIL
-test_percentile_nearest_rank (test_search_capacity.TestCostModel.test_percentile_nearest_rank) ... FAIL
-test_percentile_rejects_empty_and_bad_pct (test_search_capacity.TestCostModel.test_percentile_rejects_empty_and_bad_pct) ... FAIL
-test_all_documents_indexed_once (test_search_capacity.TestIndexAndSearch.test_all_documents_indexed_once) ... ok
-test_delete_removes_from_search (test_search_capacity.TestIndexAndSearch.test_delete_removes_from_search) ... ok
-test_documents_spread_across_shards (test_search_capacity.TestIndexAndSearch.test_documents_spread_across_shards) ... FAIL
-test_duplicate_doc_id_keeps_last_version (test_search_capacity.TestIndexAndSearch.test_duplicate_doc_id_keeps_last_version) ... FAIL
-test_search_category_filter (test_search_capacity.TestIndexAndSearch.test_search_category_filter) ... FAIL
-test_search_multi_term_sums_distinct_terms (test_search_capacity.TestIndexAndSearch.test_search_multi_term_sums_distinct_terms) ... FAIL
-test_search_ranks_by_term_frequency_then_id (test_search_capacity.TestIndexAndSearch.test_search_ranks_by_term_frequency_then_id) ... FAIL
-test_search_tenant_filter (test_search_capacity.TestIndexAndSearch.test_search_tenant_filter) ... FAIL
-test_search_tie_breaks_by_doc_id (test_search_capacity.TestIndexAndSearch.test_search_tie_breaks_by_doc_id) ... FAIL
-test_search_top_k_and_empty_query (test_search_capacity.TestIndexAndSearch.test_search_top_k_and_empty_query) ... ok
-test_search_unknown_term_returns_empty (test_search_capacity.TestIndexAndSearch.test_search_unknown_term_returns_empty) ... ok
-test_upsert_replaces_stale_terms (test_search_capacity.TestIndexAndSearch.test_upsert_replaces_stale_terms) ... FAIL
-test_load_variance_population_definition (test_search_capacity.TestRebalance.test_load_variance_population_definition) ... ok
-test_rebalance_balanced_loads_need_no_moves (test_search_capacity.TestRebalance.test_rebalance_balanced_loads_need_no_moves) ... ok
-test_rebalance_documents_preserves_multiset (test_search_capacity.TestRebalance.test_rebalance_documents_preserves_multiset) ... FAIL
-test_rebalance_reduces_spread_and_preserves_total (test_search_capacity.TestRebalance.test_rebalance_reduces_spread_and_preserves_total) ... FAIL
-test_search_results_stable_after_document_rebalance (test_search_capacity.TestRebalance.test_search_results_stable_after_document_rebalance) ... ok
-test_quota_larger_demand_gets_at_least_as_much (test_search_capacity.TestRecallQuotas.test_quota_larger_demand_gets_at_least_as_much) ... ok
-test_quota_min_guarantee_for_small_channel (test_search_capacity.TestRecallQuotas.test_quota_min_guarantee_for_small_channel) ... ok
-test_quota_respects_demand_caps (test_search_capacity.TestRecallQuotas.test_quota_respects_demand_caps) ... FAIL
-test_quota_sum_matches_budget (test_search_capacity.TestRecallQuotas.test_quota_sum_matches_budget) ... FAIL
-test_quota_zero_budget_and_zero_demand (test_search_capacity.TestRecallQuotas.test_quota_zero_budget_and_zero_demand) ... FAIL
-test_rerank_all_features_missing_uses_base_score (test_search_capacity.TestRerank.test_rerank_all_features_missing_uses_base_score) ... FAIL
-test_rerank_full_features_weighted_average (test_search_capacity.TestRerank.test_rerank_full_features_weighted_average) ... FAIL
-test_rerank_missing_feature_degrades_with_trace (test_search_capacity.TestRerank.test_rerank_missing_feature_degrades_with_trace) ... FAIL
-test_rerank_tie_breaks_by_doc_id (test_search_capacity.TestRerank.test_rerank_tie_breaks_by_doc_id) ... FAIL
-test_merge_dedupes_sorts_and_drops_tombstones (test_search_capacity.TestSegments.test_merge_dedupes_sorts_and_drops_tombstones) ... FAIL
-test_merge_drops_terms_left_empty (test_search_capacity.TestSegments.test_merge_drops_terms_left_empty) ... FAIL
-test_snapshot_isolated_from_source_mutation (test_search_capacity.TestSegments.test_snapshot_isolated_from_source_mutation) ... FAIL
-test_snapshot_query_sorted_unique_across_segments (test_search_capacity.TestSegments.test_snapshot_query_sorted_unique_across_segments) ... FAIL
-test_shard_assignment_rejects_bad_count (test_search_capacity.TestTokenizeAndSharding.test_shard_assignment_rejects_bad_count) ... ok
-test_shard_assignment_stable_and_in_range (test_search_capacity.TestTokenizeAndSharding.test_shard_assignment_stable_and_in_range) ... ok
-test_tokenize_lowercase_alphanumeric (test_search_capacity.TestTokenizeAndSharding.test_tokenize_lowercase_alphanumeric) ... ok
-
+baseline_nop: exit=1 failing=34
+............s..F.FFF..FFFFF..FFFFFFF..FF.FF...FFFFFFFFFFF..F..FF...
 ======================================================================
 FAIL: test_hot_keys_survive_one_hit_burst (test_search_capacity.TestAdmissionCache.test_hot_keys_survive_one_hit_burst)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 173, in test_hot_keys_survive_one_hit_burst
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 180, in test_hot_keys_survive_one_hit_burst
     self.assertIn(key, cache)
-AssertionError: 'hot-0' not found in <searchcap.AdmissionCache object at 0x72a1602249e0>
+AssertionError: 'hot-0' not found in <sc_admission.AdmissionCache object at 0x7b56c80decf0>
 
 ======================================================================
 FAIL: test_capacity_report_and_budget_verdicts (test_search_capacity.TestCorpusReplayCapacity.test_capacity_report_and_budget_verdicts)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 398, in test_capacity_report_and_budget_verdicts
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 415, in test_capacity_report_and_budget_verdicts
     self.assertFalse(ok)
 AssertionError: True is not false
 
@@ -76,16 +20,23 @@ AssertionError: True is not false
 FAIL: test_corpus_deterministic_per_seed (test_search_capacity.TestCorpusReplayCapacity.test_corpus_deterministic_per_seed)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 347, in test_corpus_deterministic_per_seed
-    self.assertEqual(first, second)
-AssertionError: {'see[45 chars]e': 'cobalt haven ridge', 'body': 'echo kepler[10625 chars]ne}]} != {'see[45 chars]e': 'fjord zephyr flint', 'body': 'ridge mosai[10994 chars]ne}]}
-Diff is 32294 characters long. Set self.maxDiff to None to see it.
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 358, in test_corpus_deterministic_per_seed
+    self.assertNotEqual(first["docs"], other["docs"])
+AssertionError: [{'doc_id': 'doc-00000', 'title': 'harbor alpha flint', 'body': 'lagoon cedar flint grove willow pine bravo bravo', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00001', 'title': 'nectar echo nectar', 'body': 'drift juniper flint lumen harbor alpha', 'category': 'games', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00002', 'title': 'pine ember indigo', 'body': 'drift ember mosaic flint garnet lagoon cedar ridge', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00003', 'title': 'tundra echo willow', 'body': 'ridge pine', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00004', 'title': 'drift haven bravo', 'body': 'garnet ember alpha velvet', 'category': 'sports', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00005', 'title': 'yonder kepler delta', 'body': 'ember lagoon fjord kepler ember jasper north juniper', 'category': 'tools', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00006', 'title': 'harbor haven juniper', 'body': 'tundra drift cedar atlas ridge cedar', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00007', 'title': 'juniper tundra juniper', 'body': 'drift cedar karma yonder willow', 'category': 'games', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00008', 'title': 'lagoon drift echo', 'body': 'cedar echo mosaic kepler cobalt haven', 'category': 'home', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00009', 'title': 'ridge harbor lumen', 'body': 'atlas birch harbor haven grove', 'category': 'music', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00010', 'title': 'quartz maple willow', 'body': 'grove kepler lagoon ridge juniper umbra cobalt', 'category': 'sports', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00011', 'title': 'flint zephyr north', 'body': 'delta solar', 'category': 'tools', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00012', 'title': 'garnet flint umbra', 'body': 'tundra drift ember lagoon', 'category': 'books', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00013', 'title': 'birch maple grove', 'body': 'zephyr maple', 'category': 'games', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00014', 'title': 'garnet pine xenon', 'body': 'north garnet atlas lumen lagoon north tundra delta', 'category': 'home', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00015', 'title': 'juniper fjord jasper', 'body': 'echo velvet iris iris delta nectar kepler juniper indigo', 'category': 'music', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00016', 'title': 'kepler alpha delta', 'body': 'flint juniper north cedar birch zephyr', 'category': 'sports', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00017', 'title': 'north yonder ridge', 'body': 'indigo tundra birch umbra karma juniper', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00018', 'title': 'quartz ridge atlas', 'body': 'zephyr karma', 'category': 'books', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00019', 'title': 'harbor yonder ridge', 'body': 'north tundra lagoon zephyr delta willow cobalt onyx fjord', 'category': 'games', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00020', 'title': 'tundra alpha ember', 'body': 'echo zephyr tundra birch echo lumen zephyr', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00021', 'title': 'kepler solar lagoon', 'body': 'xenon mosaic willow north kepler haven karma drift', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00022', 'title': 'bravo drift grove', 'body': 'bravo xenon echo ember iris lagoon velvet willow', 'category': 'sports', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00023', 'title': 'lagoon velvet karma', 'body': 'solar karma maple garnet ridge', 'category': 'tools', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00024', 'title': 'mosaic north velvet', 'body': 'garnet velvet umbra drift ridge flint haven lagoon lagoon', 'category': 'books', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00025', 'title': 'pine quartz xenon', 'body': 'iris bravo', 'category': 'games', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00026', 'title': 'cedar north juniper', 'body': 'umbra', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00027', 'title': 'birch garnet ember', 'body': 'tundra quartz fjord lagoon onyx willow', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00028', 'title': 'bravo lagoon velvet', 'body': 'karma onyx', 'category': 'sports', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00029', 'title': 'fjord iris indigo', 'body': 'nectar nectar ember juniper indigo pine kepler garnet', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00030', 'title': 'umbra iris jasper', 'body': 'karma indigo nectar mosaic cobalt cedar xenon', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00031', 'title': 'atlas cedar mosaic', 'body': 'nectar ember umbra onyx nectar maple', 'category': 'games', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00032', 'title': 'yonder lagoon fjord', 'body': 'delta bravo cobalt flint solar birch velvet juniper fjord', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00033', 'title': 'pine bravo willow', 'body': 'lagoon xenon atlas lumen ember bravo north maple mosaic nectar jasper', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00034', 'title': 'garnet iris quartz', 'body': 'delta mosaic drift', 'category': 'sports', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00035', 'title': 'xenon solar zephyr', 'body': 'atlas xenon onyx solar alpha umbra lagoon ridge harbor indigo', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00036', 'title': 'north indigo karma', 'body': 'lagoon', 'category': 'books', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00037', 'title': 'lumen umbra solar', 'body': 'xenon ridge lumen drift kepler alpha indigo atlas pine', 'category': 'games', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00038', 'title': 'ridge lumen willow', 'body': 'lagoon atlas haven fjord mosaic lagoon echo echo', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00039', 'title': 'xenon nectar grove', 'body': 'haven zephyr lagoon iris grove echo fjord grove', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00040', 'title': 'iris quartz pine', 'body': 'ember velvet zephyr solar haven willow zephyr jasper maple', 'category': 'sports', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00041', 'title': 'drift umbra cobalt', 'body': 'haven grove indigo drift flint ember maple lumen', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00042', 'title': 'lumen yonder ridge', 'body': 'maple quartz bravo kepler umbra mosaic', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00043', 'title': 'delta quartz birch', 'body': 'umbra', 'category': 'games', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00044', 'title': 'lagoon birch karma', 'body': 'kepler yonder zephyr alpha solar', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00045', 'title': 'solar umbra nectar', 'body': 'pine juniper maple nectar cobalt mosaic cobalt atlas garnet velvet', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00046', 'title': 'birch zephyr quartz', 'body': 'karma fjord umbra pine solar', 'category': 'sports', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00047', 'title': 'atlas kepler cedar', 'body': 'onyx karma indigo', 'category': 'tools', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00048', 'title': 'indigo north birch', 'body': 'cobalt bravo jasper zephyr ember ember ember pine yonder fjord yonder', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00049', 'title': 'garnet umbra haven', 'body': 'haven cobalt ember tundra bravo', 'category': 'games', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00050', 'title': 'juniper juniper yonder', 'body': 'birch lumen haven', 'category': 'home', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00051', 'title': 'grove fjord indigo', 'body': 'velvet mosaic iris ridge birch', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00052', 'title': 'ridge umbra kepler', 'body': 'ember cobalt onyx cobalt pine ember ridge juniper', 'category': 'sports', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00053', 'title': 'ridge juniper zephyr', 'body': 'north maple jasper haven juniper north velvet nectar atlas', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00054', 'title': 'haven willow maple', 'body': 'onyx', 'category': 'books', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00055', 'title': 'bravo xenon cobalt', 'body': 'pine', 'category': 'games', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00056', 'title': 'atlas birch fjord', 'body': 'atlas', 'category': 'home', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00057', 'title': 'lagoon haven pine', 'body': 'lagoon karma karma fjord tundra echo lagoon bravo bravo solar karma', 'category': 'music', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00058', 'title': 'karma pine zephyr', 'body': 'atlas north cedar birch zephyr harbor atlas lumen', 'category': 'sports', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00059', 'title': 'ember xenon kepler', 'body': 'onyx ember garnet yonder cedar iris ridge garnet bravo willow', 'category': 'tools', 'tenant': 'tenant-c'}] == [{'doc_id': 'doc-00000', 'title': 'harbor alpha flint', 'body': 'lagoon cedar flint grove willow pine bravo bravo', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00001', 'title': 'nectar echo nectar', 'body': 'drift juniper flint lumen harbor alpha', 'category': 'games', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00002', 'title': 'pine ember indigo', 'body': 'drift ember mosaic flint garnet lagoon cedar ridge', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00003', 'title': 'tundra echo willow', 'body': 'ridge pine', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00004', 'title': 'drift haven bravo', 'body': 'garnet ember alpha velvet', 'category': 'sports', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00005', 'title': 'yonder kepler delta', 'body': 'ember lagoon fjord kepler ember jasper north juniper', 'category': 'tools', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00006', 'title': 'harbor haven juniper', 'body': 'tundra drift cedar atlas ridge cedar', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00007', 'title': 'juniper tundra juniper', 'body': 'drift cedar karma yonder willow', 'category': 'games', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00008', 'title': 'lagoon drift echo', 'body': 'cedar echo mosaic kepler cobalt haven', 'category': 'home', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00009', 'title': 'ridge harbor lumen', 'body': 'atlas birch harbor haven grove', 'category': 'music', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00010', 'title': 'quartz maple willow', 'body': 'grove kepler lagoon ridge juniper umbra cobalt', 'category': 'sports', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00011', 'title': 'flint zephyr north', 'body': 'delta solar', 'category': 'tools', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00012', 'title': 'garnet flint umbra', 'body': 'tundra drift ember lagoon', 'category': 'books', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00013', 'title': 'birch maple grove', 'body': 'zephyr maple', 'category': 'games', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00014', 'title': 'garnet pine xenon', 'body': 'north garnet atlas lumen lagoon north tundra delta', 'category': 'home', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00015', 'title': 'juniper fjord jasper', 'body': 'echo velvet iris iris delta nectar kepler juniper indigo', 'category': 'music', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00016', 'title': 'kepler alpha delta', 'body': 'flint juniper north cedar birch zephyr', 'category': 'sports', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00017', 'title': 'north yonder ridge', 'body': 'indigo tundra birch umbra karma juniper', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00018', 'title': 'quartz ridge atlas', 'body': 'zephyr karma', 'category': 'books', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00019', 'title': 'harbor yonder ridge', 'body': 'north tundra lagoon zephyr delta willow cobalt onyx fjord', 'category': 'games', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00020', 'title': 'tundra alpha ember', 'body': 'echo zephyr tundra birch echo lumen zephyr', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00021', 'title': 'kepler solar lagoon', 'body': 'xenon mosaic willow north kepler haven karma drift', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00022', 'title': 'bravo drift grove', 'body': 'bravo xenon echo ember iris lagoon velvet willow', 'category': 'sports', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00023', 'title': 'lagoon velvet karma', 'body': 'solar karma maple garnet ridge', 'category': 'tools', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00024', 'title': 'mosaic north velvet', 'body': 'garnet velvet umbra drift ridge flint haven lagoon lagoon', 'category': 'books', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00025', 'title': 'pine quartz xenon', 'body': 'iris bravo', 'category': 'games', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00026', 'title': 'cedar north juniper', 'body': 'umbra', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00027', 'title': 'birch garnet ember', 'body': 'tundra quartz fjord lagoon onyx willow', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00028', 'title': 'bravo lagoon velvet', 'body': 'karma onyx', 'category': 'sports', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00029', 'title': 'fjord iris indigo', 'body': 'nectar nectar ember juniper indigo pine kepler garnet', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00030', 'title': 'umbra iris jasper', 'body': 'karma indigo nectar mosaic cobalt cedar xenon', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00031', 'title': 'atlas cedar mosaic', 'body': 'nectar ember umbra onyx nectar maple', 'category': 'games', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00032', 'title': 'yonder lagoon fjord', 'body': 'delta bravo cobalt flint solar birch velvet juniper fjord', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00033', 'title': 'pine bravo willow', 'body': 'lagoon xenon atlas lumen ember bravo north maple mosaic nectar jasper', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00034', 'title': 'garnet iris quartz', 'body': 'delta mosaic drift', 'category': 'sports', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00035', 'title': 'xenon solar zephyr', 'body': 'atlas xenon onyx solar alpha umbra lagoon ridge harbor indigo', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00036', 'title': 'north indigo karma', 'body': 'lagoon', 'category': 'books', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00037', 'title': 'lumen umbra solar', 'body': 'xenon ridge lumen drift kepler alpha indigo atlas pine', 'category': 'games', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00038', 'title': 'ridge lumen willow', 'body': 'lagoon atlas haven fjord mosaic lagoon echo echo', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00039', 'title': 'xenon nectar grove', 'body': 'haven zephyr lagoon iris grove echo fjord grove', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00040', 'title': 'iris quartz pine', 'body': 'ember velvet zephyr solar haven willow zephyr jasper maple', 'category': 'sports', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00041', 'title': 'drift umbra cobalt', 'body': 'haven grove indigo drift flint ember maple lumen', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00042', 'title': 'lumen yonder ridge', 'body': 'maple quartz bravo kepler umbra mosaic', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00043', 'title': 'delta quartz birch', 'body': 'umbra', 'category': 'games', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00044', 'title': 'lagoon birch karma', 'body': 'kepler yonder zephyr alpha solar', 'category': 'home', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00045', 'title': 'solar umbra nectar', 'body': 'pine juniper maple nectar cobalt mosaic cobalt atlas garnet velvet', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00046', 'title': 'birch zephyr quartz', 'body': 'karma fjord umbra pine solar', 'category': 'sports', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00047', 'title': 'atlas kepler cedar', 'body': 'onyx karma indigo', 'category': 'tools', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00048', 'title': 'indigo north birch', 'body': 'cobalt bravo jasper zephyr ember ember ember pine yonder fjord yonder', 'category': 'books', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00049', 'title': 'garnet umbra haven', 'body': 'haven cobalt ember tundra bravo', 'category': 'games', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00050', 'title': 'juniper juniper yonder', 'body': 'birch lumen haven', 'category': 'home', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00051', 'title': 'grove fjord indigo', 'body': 'velvet mosaic iris ridge birch', 'category': 'music', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00052', 'title': 'ridge umbra kepler', 'body': 'ember cobalt onyx cobalt pine ember ridge juniper', 'category': 'sports', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00053', 'title': 'ridge juniper zephyr', 'body': 'north maple jasper haven juniper north velvet nectar atlas', 'category': 'tools', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00054', 'title': 'haven willow maple', 'body': 'onyx', 'category': 'books', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00055', 'title': 'bravo xenon cobalt', 'body': 'pine', 'category': 'games', 'tenant': 'tenant-c'}, {'doc_id': 'doc-00056', 'title': 'atlas birch fjord', 'body': 'atlas', 'category': 'home', 'tenant': 'tenant-b'}, {'doc_id': 'doc-00057', 'title': 'lagoon haven pine', 'body': 'lagoon karma karma fjord tundra echo lagoon bravo bravo solar karma', 'category': 'music', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00058', 'title': 'karma pine zephyr', 'body': 'atlas north cedar birch zephyr harbor atlas lumen', 'category': 'sports', 'tenant': 'tenant-a'}, {'doc_id': 'doc-00059', 'title': 'ember xenon kepler', 'body': 'onyx ember garnet yonder cedar iris ridge garnet bravo willow', 'category': 'tools', 'tenant': 'tenant-c'}]
+
+======================================================================
+FAIL: test_corpus_query_stream_repeats_hot_terms (test_search_capacity.TestCorpusReplayCapacity.test_corpus_query_stream_repeats_hot_terms)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 375, in test_corpus_query_stream_repeats_hot_terms
+    self.assertGreaterEqual(max(counts.values()), 10)
+AssertionError: 7 not greater than or equal to 10
 
 ======================================================================
 FAIL: test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 409, in test_seeded_end_to_end_invariants
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 426, in test_seeded_end_to_end_invariants
     self.assertLessEqual(max(after) - min(after), 1)
 AssertionError: 200 not less than or equal to 1
 
@@ -93,7 +44,7 @@ AssertionError: 200 not less than or equal to 1
 FAIL: test_estimate_cost_rejects_unknown_and_negative (test_search_capacity.TestCostModel.test_estimate_cost_rejects_unknown_and_negative)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 323, in test_estimate_cost_rejects_unknown_and_negative
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 332, in test_estimate_cost_rejects_unknown_and_negative
     with self.assertRaises(ValueError):
 AssertionError: ValueError not raised
 
@@ -101,7 +52,7 @@ AssertionError: ValueError not raised
 FAIL: test_estimate_cost_uses_fixed_weights (test_search_capacity.TestCostModel.test_estimate_cost_uses_fixed_weights)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 319, in test_estimate_cost_uses_fixed_weights
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 328, in test_estimate_cost_uses_fixed_weights
     self.assertEqual(sc.estimate_cost({"cache_miss": 1, "doc_fetch": 2}), 35)
 AssertionError: 3 != 35
 
@@ -109,7 +60,7 @@ AssertionError: 3 != 35
 FAIL: test_percentile_nearest_rank (test_search_capacity.TestCostModel.test_percentile_nearest_rank)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 330, in test_percentile_nearest_rank
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 339, in test_percentile_nearest_rank
     self.assertEqual(sc.percentile(values, 50), 50)
 AssertionError: 50.5 != 50
 
@@ -117,7 +68,7 @@ AssertionError: 50.5 != 50
 FAIL: test_percentile_rejects_empty_and_bad_pct (test_search_capacity.TestCostModel.test_percentile_rejects_empty_and_bad_pct)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 339, in test_percentile_rejects_empty_and_bad_pct
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 348, in test_percentile_rejects_empty_and_bad_pct
     with self.assertRaises(ValueError):
 AssertionError: ValueError not raised
 
@@ -125,7 +76,7 @@ AssertionError: ValueError not raised
 FAIL: test_documents_spread_across_shards (test_search_capacity.TestIndexAndSearch.test_documents_spread_across_shards)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 72, in test_documents_spread_across_shards
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 79, in test_documents_spread_across_shards
     self.assertLess(max(loads) - min(loads), 80)
 AssertionError: 400 not less than 80
 
@@ -133,7 +84,7 @@ AssertionError: 400 not less than 80
 FAIL: test_duplicate_doc_id_keeps_last_version (test_search_capacity.TestIndexAndSearch.test_duplicate_doc_id_keeps_last_version)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 123, in test_duplicate_doc_id_keeps_last_version
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 130, in test_duplicate_doc_id_keeps_last_version
     self.assertEqual(sc.search(index, "bravo")[0]["score"], 2)
 AssertionError: 1 != 2
 
@@ -141,7 +92,7 @@ AssertionError: 1 != 2
 FAIL: test_search_category_filter (test_search_capacity.TestIndexAndSearch.test_search_category_filter)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 92, in test_search_category_filter
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 99, in test_search_category_filter
     self.assertEqual([r["doc_id"] for r in rows], ["d03"])
 AssertionError: Lists differ: ['d01', 'd02', 'd03'] != ['d03']
 
@@ -160,7 +111,7 @@ First extra element 1:
 FAIL: test_search_multi_term_sums_distinct_terms (test_search_capacity.TestIndexAndSearch.test_search_multi_term_sums_distinct_terms)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 81, in test_search_multi_term_sums_distinct_terms
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 88, in test_search_multi_term_sums_distinct_terms
     self.assertEqual(rows[0]["doc_id"], "d02")
 AssertionError: 'd01' != 'd02'
 - d01
@@ -173,7 +124,7 @@ AssertionError: 'd01' != 'd02'
 FAIL: test_search_ranks_by_term_frequency_then_id (test_search_capacity.TestIndexAndSearch.test_search_ranks_by_term_frequency_then_id)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 77, in test_search_ranks_by_term_frequency_then_id
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 84, in test_search_ranks_by_term_frequency_then_id
     self.assertEqual([r["score"] for r in rows], [3, 2, 1])
 AssertionError: Lists differ: [1, 1, 1] != [3, 2, 1]
 
@@ -192,7 +143,7 @@ First differing element 0:
 FAIL: test_search_tenant_filter (test_search_capacity.TestIndexAndSearch.test_search_tenant_filter)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 98, in test_search_tenant_filter
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 105, in test_search_tenant_filter
     self.assertEqual(rows, [])
 AssertionError: Lists differ: [{'doc_id': 'd04', 'score': 1, 'shard': 0,[189 chars] []}] != []
 
@@ -220,7 +171,7 @@ First extra element 0:
 FAIL: test_search_tie_breaks_by_doc_id (test_search_capacity.TestIndexAndSearch.test_search_tie_breaks_by_doc_id)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 88, in test_search_tie_breaks_by_doc_id
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 95, in test_search_tie_breaks_by_doc_id
     self.assertEqual([r["doc_id"] for r in rows], ["a1", "b2", "c3"])
 AssertionError: Lists differ: ['b2', 'a1', 'c3'] != ['a1', 'b2', 'c3']
 
@@ -235,7 +186,7 @@ First differing element 0:
 FAIL: test_upsert_replaces_stale_terms (test_search_capacity.TestIndexAndSearch.test_upsert_replaces_stale_terms)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 117, in test_upsert_replaces_stale_terms
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 124, in test_upsert_replaces_stale_terms
     self.assertEqual([(r["doc_id"], r["score"]) for r in rows], [("d01", 2)])
 AssertionError: Lists differ: [('d01', 1)] != [('d01', 2)]
 
@@ -251,10 +202,18 @@ First differing element 0:
 
 
 ======================================================================
+FAIL: test_load_variance_population_definition (test_search_capacity.TestRebalance.test_load_variance_population_definition)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 293, in test_load_variance_population_definition
+    self.assertAlmostEqual(sc.load_variance([0, 10]), 25.0)
+AssertionError: 5.0 != 25.0 within 7 places (20.0 difference)
+
+======================================================================
 FAIL: test_rebalance_documents_preserves_multiset (test_search_capacity.TestRebalance.test_rebalance_documents_preserves_multiset)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 302, in test_rebalance_documents_preserves_multiset
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 311, in test_rebalance_documents_preserves_multiset
     self.assertLessEqual(max(new_loads) - min(new_loads), 1)
 AssertionError: 19 not less than or equal to 1
 
@@ -262,7 +221,7 @@ AssertionError: 19 not less than or equal to 1
 FAIL: test_rebalance_reduces_spread_and_preserves_total (test_search_capacity.TestRebalance.test_rebalance_reduces_spread_and_preserves_total)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 273, in test_rebalance_reduces_spread_and_preserves_total
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 280, in test_rebalance_reduces_spread_and_preserves_total
     self.assertTrue(moves)
 AssertionError: [] is not true
 
@@ -270,7 +229,7 @@ AssertionError: [] is not true
 FAIL: test_quota_respects_demand_caps (test_search_capacity.TestRecallQuotas.test_quota_respects_demand_caps)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 207, in test_quota_respects_demand_caps
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 214, in test_quota_respects_demand_caps
     self.assertEqual(quotas, {"text": 10, "vector": 10})
 AssertionError: {'text': 50, 'vector': 50} != {'text': 10, 'vector': 10}
 - {'text': 50, 'vector': 50}
@@ -284,7 +243,7 @@ AssertionError: {'text': 50, 'vector': 50} != {'text': 10, 'vector': 10}
 FAIL: test_quota_sum_matches_budget (test_search_capacity.TestRecallQuotas.test_quota_sum_matches_budget)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 203, in test_quota_sum_matches_budget
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 210, in test_quota_sum_matches_budget
     self.assertEqual(sum(quotas.values()), 100)
 AssertionError: 99 != 100
 
@@ -292,7 +251,7 @@ AssertionError: 99 != 100
 FAIL: test_quota_zero_budget_and_zero_demand (test_search_capacity.TestRecallQuotas.test_quota_zero_budget_and_zero_demand)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 222, in test_quota_zero_budget_and_zero_demand
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 229, in test_quota_zero_budget_and_zero_demand
     self.assertEqual(quotas["a"], 0)
 AssertionError: 5 != 0
 
@@ -300,7 +259,7 @@ AssertionError: 5 != 0
 FAIL: test_rerank_all_features_missing_uses_base_score (test_search_capacity.TestRerank.test_rerank_all_features_missing_uses_base_score)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 257, in test_rerank_all_features_missing_uses_base_score
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 264, in test_rerank_all_features_missing_uses_base_score
     self.assertEqual(rows[0]["score"], 0.42)
 AssertionError: 0 != 0.42
 
@@ -308,7 +267,7 @@ AssertionError: 0 != 0.42
 FAIL: test_rerank_full_features_weighted_average (test_search_capacity.TestRerank.test_rerank_full_features_weighted_average)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 237, in test_rerank_full_features_weighted_average
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 244, in test_rerank_full_features_weighted_average
     self.assertEqual(rows[0]["score"], 1.0)
 AssertionError: 6.0 != 1.0
 
@@ -316,7 +275,7 @@ AssertionError: 6.0 != 1.0
 FAIL: test_rerank_missing_feature_degrades_with_trace (test_search_capacity.TestRerank.test_rerank_missing_feature_degrades_with_trace)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 245, in test_rerank_missing_feature_degrades_with_trace
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 252, in test_rerank_missing_feature_degrades_with_trace
     self.assertTrue(rows[0]["degraded"])
 AssertionError: False is not true
 
@@ -324,7 +283,7 @@ AssertionError: False is not true
 FAIL: test_rerank_tie_breaks_by_doc_id (test_search_capacity.TestRerank.test_rerank_tie_breaks_by_doc_id)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 266, in test_rerank_tie_breaks_by_doc_id
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 273, in test_rerank_tie_breaks_by_doc_id
     self.assertEqual([r["doc_id"] for r in rows], ["a1", "b2"])
 AssertionError: Lists differ: ['b2', 'a1'] != ['a1', 'b2']
 
@@ -339,7 +298,7 @@ First differing element 0:
 FAIL: test_merge_dedupes_sorts_and_drops_tombstones (test_search_capacity.TestSegments.test_merge_dedupes_sorts_and_drops_tombstones)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 133, in test_merge_dedupes_sorts_and_drops_tombstones
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 140, in test_merge_dedupes_sorts_and_drops_tombstones
     self.assertEqual(merged["alpha"], ["d01", "d03"])
 AssertionError: Lists differ: ['d02', 'd01', 'd03', 'd01'] != ['d01', 'd03']
 
@@ -358,7 +317,7 @@ First extra element 2:
 FAIL: test_merge_drops_terms_left_empty (test_search_capacity.TestSegments.test_merge_drops_terms_left_empty)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 139, in test_merge_drops_terms_left_empty
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 146, in test_merge_drops_terms_left_empty
     self.assertEqual(merged, {})
 AssertionError: {'alpha': ['d01']} != {}
 - {'alpha': ['d01']}
@@ -368,7 +327,7 @@ AssertionError: {'alpha': ['d01']} != {}
 FAIL: test_snapshot_isolated_from_source_mutation (test_search_capacity.TestSegments.test_snapshot_isolated_from_source_mutation)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 146, in test_snapshot_isolated_from_source_mutation
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 153, in test_snapshot_isolated_from_source_mutation
     self.assertEqual(sc.query_snapshot(snapshot, "alpha"), ["d01", "d02"])
 AssertionError: Lists differ: ['d01', 'd02', 'd99'] != ['d01', 'd02']
 
@@ -385,7 +344,7 @@ First extra element 2:
 FAIL: test_snapshot_query_sorted_unique_across_segments (test_search_capacity.TestSegments.test_snapshot_query_sorted_unique_across_segments)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp12psc3qi/tests/test_search_capacity.py", line 154, in test_snapshot_query_sorted_unique_across_segments
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 161, in test_snapshot_query_sorted_unique_across_segments
     self.assertEqual(sc.query_snapshot(snapshot, "alpha"), ["d01", "d02", "d03"])
 AssertionError: Lists differ: ['d03', 'd01', 'd02', 'd01'] != ['d01', 'd02', 'd03']
 
@@ -404,7 +363,46 @@ First extra element 3:
 ?                   ^
 
 
+======================================================================
+FAIL: test_tokenize_lowercase_alphanumeric (test_search_capacity.TestTokenizeAndSharding.test_tokenize_lowercase_alphanumeric)
 ----------------------------------------------------------------------
-Ran 52 tests in 0.854s
+Traceback (most recent call last):
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_search_capacity.py", line 51, in test_tokenize_lowercase_alphanumeric
+    self.assertEqual(sc.tokenize("Alpha, BETA-9 cedar!"), ["alpha", "beta", "9", "cedar"])
+AssertionError: Lists differ: ['alpha', 'beta-9', 'cedar'] != ['alpha', 'beta', '9', 'cedar']
 
-FAILED (failures=29)
+First differing element 1:
+'beta-9'
+'beta'
+
+Second list contains 1 additional elements.
+First extra element 3:
+'cedar'
+
+- ['alpha', 'beta-9', 'cedar']
+?                ^
+
++ ['alpha', 'beta', '9', 'cedar']
+?                ^^^^
+
+
+======================================================================
+FAIL: test_http_server_round_trip (test_service_modules.TestServiceModules.test_http_server_round_trip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_service_modules.py", line 139, in test_http_server_round_trip
+    self.assertLessEqual(record["load_spread"], 60)
+AssertionError: 300 not less than or equal to 60
+
+======================================================================
+FAIL: test_search_run_record_meets_contract (test_service_modules.TestServiceModules.test_search_run_record_meets_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/searchcap-qa-98ba9bjt/tests/test_service_modules.py", line 93, in test_search_run_record_meets_contract
+    self.assertLessEqual(record["load_spread"], 60)
+AssertionError: 300 not less than or equal to 60
+
+----------------------------------------------------------------------
+Ran 67 tests in 1.366s
+
+FAILED (failures=34, skipped=1)

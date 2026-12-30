@@ -2,14 +2,17 @@
 # SPDX-License-Identifier: MIT
 """Milestone and checkpoint replay.
 
-Validates that milestones/DAG.json is acyclic over M1 to M4, that
-milestones/trace.jsonl carries timestamp, wait_ms, input_tokens,
-output_tokens, and milestone_id on every line, and that each
-checkpoint scenario recomputed against the reference implementation
-in an isolated copy matches checkpoints/mN/expected.json exactly.
-Writes qa_artifacts/milestones_report.json.
+Validates that milestones/DAG.json is acyclic over M1 to M4 and
+that each checkpoint scenario recomputed against the reference
+implementation in an isolated copy matches
+checkpoints/mN/expected.json exactly. The alternative
+implementation is also replayed on the quota and rebalance probes
+to record that a second strategy set meets the same contract.
+Writes milestones_report.json next to this script, or to
+--out-dir when given.
 """
 
+import argparse
 import importlib.util
 import json
 import os
@@ -19,9 +22,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+
 def _apply_patch(patch_name, tmp):
-    # Pure Python unified diff applier: python:3.12-slim has no
-    # external patch or git binary.
     spec = importlib.util.spec_from_file_location(
         "apply_patch", os.path.join(ROOT, "solution", "apply_patch.py"))
     module = importlib.util.module_from_spec(spec)
@@ -29,17 +31,30 @@ def _apply_patch(patch_name, tmp):
     module.apply_patch(os.path.join(tmp, "solution", patch_name), root=tmp)
 
 
-def load_reference():
+def load_solver(patch_name, label):
     tmp = tempfile.mkdtemp(prefix="searchcap-milestones-")
     for name in ("workspace", "solution"):
         shutil.copytree(os.path.join(ROOT, name), os.path.join(tmp, name),
                         ignore=shutil.ignore_patterns("__pycache__"))
-    _apply_patch("reference.patch", tmp)
-    path = os.path.join(tmp, "workspace", "searchcap.py")
-    spec = importlib.util.spec_from_file_location("searchcap_ref", path)
+    _apply_patch(patch_name, tmp)
+    workspace = os.path.join(tmp, "workspace")
+    if workspace not in sys.path:
+        sys.path.insert(0, workspace)
+    path = os.path.join(workspace, "searchcap.py")
+    spec = importlib.util.spec_from_file_location(label, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module, tmp
+
+
+def load_checkpoint(mid):
+    path = os.path.join(ROOT, "checkpoints", mid, "check_%s.py" % mid)
+    text = open(path, encoding="utf-8").read()
+    start = text.index("def compute(sc):")
+    end = text.index("\n\ndef main():")
+    namespace = {}
+    exec(compile(text[start:end], path, "exec"), namespace)
+    return namespace["compute"]
 
 
 def check_dag():
@@ -67,104 +82,47 @@ def check_dag():
 
     for node_id in sorted(nodes):
         visit(node_id, [])
-        checkpoint = os.path.join(ROOT, nodes[node_id]["checkpoint"],
-                                  "expected.json")
+        checkpoint = os.path.join(
+            ROOT, nodes[node_id]["checkpoint"], "expected.json")
         if not os.path.exists(checkpoint):
             problems.append("missing checkpoint for " + node_id)
     return dag, problems
 
 
-def check_trace():
-    path = os.path.join(ROOT, "milestones", "trace.jsonl")
-    rows = []
-    problems = []
-    required = ["timestamp", "wait_ms", "input_tokens",
-                "output_tokens", "milestone_id"]
-    with open(path) as handle:
-        for number, line in enumerate(handle, 1):
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            rows.append(row)
-            for field in required:
-                if field not in row:
-                    problems.append("trace line %d lacks %s" % (number, field))
-    seen = sorted(row["milestone_id"] for row in rows)
-    if seen != ["M1", "M2", "M3", "M4"]:
-        problems.append("trace does not cover M1 to M4 exactly")
-    return rows, problems
-
-
-def scenarios(sc):
-    corpus = sc.generate_corpus(7, 120, 40)
-    index = sc.build_index(corpus["docs"], num_shards=4)
-    cache = sc.AdmissionCache(capacity=16)
-    rows = sc.replay_queries(index, corpus["queries"], cache)
-    report = sc.capacity_report(index, rows, cache)
-    merged = sc.merge_segments(
-        [{"alpha": ["d02", "d01"]}, {"alpha": ["d03"], "bravo": ["d04"]}],
-        tombstones=["d02"])
-    hot = sc.AdmissionCache(capacity=8)
-    for i in range(6):
-        for _ in range(3):
-            hot.get("hot-%d" % i)
-            hot.put("hot-%d" % i, i)
-    for i in range(200):
-        hot.get("tail-%d" % i)
-        hot.put("tail-%d" % i, i)
-    quotas = sc.recall_quotas({"text": 90, "vector": 60, "graph": 30}, 100)
-    reranked = sc.rerank(
-        [{"doc_id": "d1", "base_score": 0.5, "features": {"quality": 1.0}}],
-        {"freshness": 2.0, "quality": 3.0, "personal": 1.0})
+def alt_probes(alt):
+    quotas = alt.recall_quotas(
+        {"text": 90, "vector": 60, "graph": 30}, 100, min_guarantee=3)
     loads = [120, 20, 25, 15]
-    after = sc.apply_rebalance(loads, sc.plan_rebalance(loads))
+    after = alt.apply_rebalance(loads, alt.plan_rebalance(loads))
+    corpus = alt.generate_corpus(11, 400, 0)
+    index = alt.build_index(corpus["docs"], num_shards=4)
+    shard_loads = [len(shard["docs"]) for shard in index["shards"]]
     return {
-        "m1": {
-            "seed": 7, "docs": 120, "queries": 40,
-            "total_docs": report["total_docs"],
-            "cost_p50": report["cost_p50"],
-            "cost_p95": report["cost_p95"],
-            "percentile_95_of_1_to_100": sc.percentile(list(range(1, 101)), 95),
-            "cost_doc_fetch_2": sc.estimate_cost({"doc_fetch": 2}),
-        },
-        "m2": {
-            "merged_alpha": merged["alpha"],
-            "merged_bravo": merged["bravo"],
-            "snapshot_alpha": sc.query_snapshot(
-                sc.freeze_segments(
-                    [{"alpha": ["d03", "d01"]}, {"alpha": ["d02", "d01"]}]),
-                "alpha"),
-        },
-        "m3": {
-            "hot_resident": sum(1 for i in range(6)
-                                if ("hot-%d" % i) in hot),
-            "cache_size": len(hot),
-            "quotas": quotas,
-            "quota_sum": sum(quotas.values()),
-            "rerank_degraded": reranked[0]["degraded"],
-            "rerank_trace": reranked[0]["trace"],
-            "rerank_score": reranked[0]["score"],
-        },
-        "m4": {
-            "loads_before": loads,
-            "loads_after": after,
-            "spread_after": max(after) - min(after),
-            "variance_before": round(sc.load_variance(loads), 4),
-            "variance_after": round(sc.load_variance(after), 4),
-        },
+        "quota_total": sum(quotas.values()),
+        "rebalance_spread_after": max(after) - min(after),
+        "alt_total_docs": sum(shard_loads),
+        "alt_load_spread": max(shard_loads) - min(shard_loads),
     }
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out-dir", default="")
+    args = parser.parse_args()
     dag, dag_problems = check_dag()
-    trace, trace_problems = check_trace()
-    sc, tmp = load_reference()
+    ref, tmp_ref = load_solver("reference.patch", "searchcap_ref")
+    alt, tmp_alt = load_solver("alt_impl.patch", "searchcap_alt")
     try:
-        actual = scenarios(sc)
+        actual = {
+            mid: load_checkpoint(mid)(ref)
+            for mid in ("m1", "m2", "m3", "m4")
+        }
+        probes = alt_probes(alt)
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree(tmp_ref, ignore_errors=True)
+        shutil.rmtree(tmp_alt, ignore_errors=True)
     checkpoint_results = {}
-    problems = dag_problems + trace_problems
+    problems = list(dag_problems)
     for mid in ("m1", "m2", "m3", "m4"):
         path = os.path.join(ROOT, "checkpoints", mid, "expected.json")
         with open(path) as handle:
@@ -177,17 +135,23 @@ def main():
         }
         if not match:
             problems.append("checkpoint %s mismatch" % mid)
-        print("checkpoint %s replay: %s" % (mid, "match" if match else "MISMATCH"))
+        print("checkpoint %s replay: %s" % (
+            mid, "match" if match else "MISMATCH"))
+    if probes["quota_total"] != 100:
+        problems.append("alt quota total is not 100")
+    if probes["rebalance_spread_after"] > 1:
+        problems.append("alt rebalance spread above one")
     report = {
         "dag_acyclic": not dag_problems,
         "milestones": [row["id"] for row in dag["milestones"]],
-        "trace_rows": len(trace),
         "checkpoints": checkpoint_results,
+        "alt_probes": probes,
         "problems": problems,
         "verdict": "pass" if not problems else "fail",
     }
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                       "milestones_report.json")
+    out_dir = args.out_dir or os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, "milestones_report.json")
     with open(out, "w") as handle:
         json.dump(report, handle, indent=2, sort_keys=True)
         handle.write("\n")

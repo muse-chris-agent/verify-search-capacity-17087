@@ -1,8 +1,9 @@
 id: search-capacity-17087
 title: Search and recommendation performance and capacity engineering
+version: v3.0.0
 category: B4
-difficulty: hard
-description: Govern a multi shard inverted index and recall rerank pipeline under a deterministic cost model, with cache admission, segment merge snapshots, recall quotas, feature missing degradation, and shard rebalance.
+difficulty: expert
+description: Govern a multi shard inverted index and recall rerank pipeline under a deterministic cost model, with cache admission, segment merge snapshots, recall quotas, feature missing degradation, and shard rebalance. The operator stack persists runs in Postgres through pg8000, caches them in Redis, and serves them over a ThreadingHTTPServer API.
 instruction: instruction.md
 workspace: workspace
 entrypoint: searchcap.py
@@ -11,9 +12,24 @@ resources:
   cpu: 2
   memory_mb: 4096
   network: none
+runtime:
+  python: "3.12"
+  requirements: requirements.lock
+  drivers:
+    - pg8000==1.31.2
+    - redis==5.2.1
+  database_image: postgres:16.4-alpine
+  cache_image: redis:7.2-alpine
+  compose_services:
+    - db
+    - cache
+    - api
+    - solve
+    - verify
 verifier:
-  command: python3 -m unittest discover -s tests -v
+  command: python3 -B -m unittest discover -s tests -v
   tests: tests/
+  live_command: docker compose run --rm verify
 solution:
   command: bash solution/solve.sh
   reference_patch: solution/reference.patch

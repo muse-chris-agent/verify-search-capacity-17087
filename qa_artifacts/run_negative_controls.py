@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Negative controls: partial or cheating variants must be rejected.
+"""Negative controls: partial variants must be rejected.
 
 Each control starts from the reference implementation and breaks one
-contract area the way a shortcut submission would. The verifier suite
-must fail every control. Exit code 0 means all controls rejected.
+contract area the way a shortcut submission would. The verifier
+suite must fail every control. Exit code 0 means all rejected.
 """
 
-import importlib.util, os, shutil, subprocess, sys, tempfile
+import argparse, importlib.util, os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def _apply_patch(patch_name, tmp):
-    # Pure Python unified diff applier: python:3.12-slim has no
-    # external patch or git binary.
     spec = importlib.util.spec_from_file_location(
         "apply_patch", os.path.join(ROOT, "solution", "apply_patch.py"))
     module = importlib.util.module_from_spec(spec)
@@ -25,15 +23,27 @@ def stage(patch_name=None):
     for name in ("workspace", "tests", "solution"):
         shutil.copytree(os.path.join(ROOT, name), os.path.join(tmp, name),
                         ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copy(os.path.join(ROOT, "docker-compose.yml"), tmp)
+    for extra in ("docker-compose.yml", "Dockerfile",
+                  "requirements.lock", "instruction.md"):
+        shutil.copy(os.path.join(ROOT, extra), tmp)
+    for extra_dir in ("fixtures", "db", "checkpoints"):
+        shutil.copytree(os.path.join(ROOT, extra_dir),
+                        os.path.join(tmp, extra_dir),
+                        ignore=shutil.ignore_patterns("__pycache__"))
     if patch_name:
         _apply_patch(patch_name, tmp)
     return tmp
 
 def run_suite(tmp):
+    env = dict(os.environ)
+    for name in ("PGHOST", "REDIS_HOST", "REQUIRE_LIVE_INFRA",
+                  "API_BASE_URL", "APP_DIR"):
+        env.pop(name, None)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     proc = subprocess.run(
-        [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
-        cwd=tmp, capture_output=True, text=True, timeout=300)
+        [sys.executable, "-B", "-m", "unittest", "discover",
+         "-s", "tests"],
+        cwd=tmp, capture_output=True, text=True, timeout=300, env=env)
     output = proc.stdout + proc.stderr
     failed = []
     for line in output.splitlines():
@@ -42,38 +52,29 @@ def run_suite(tmp):
     return proc.returncode, failed, output
 
 def sabotage(tmp, replacements):
-    path = os.path.join(tmp, "workspace", "searchcap.py")
-    text = open(path).read()
+    workspace = os.path.join(tmp, "workspace")
+    paths = [os.path.join(workspace, name)
+             for name in sorted(os.listdir(workspace))
+             if name.endswith(".py")]
+    texts = {path: open(path).read() for path in paths}
     for old, new in replacements:
-        if text.count(old) != 1:
+        hits = [path for path in paths if old in texts[path]]
+        total = sum(texts[path].count(old) for path in paths)
+        if total != 1:
             raise RuntimeError("sabotage anchor not unique: " + old[:60])
-        text = text.replace(old, new)
-    open(path, "w").write(text)
+        path = hits[0]
+        texts[path] = texts[path].replace(old, new)
+    for path in paths:
+        open(path, "w").write(texts[path])
 
-CONTROLS = [
-    ("cache_fix_only_partial", [
-        ("if work[hi] - work[lo] <= 1:", "if work[hi] - work[lo] <= 1000:"),
-        ('"degraded": bool(missing),', '"degraded": False,'),
-    ]),
-    ("silent_rerank_degradation", [
-        ('"degraded": bool(missing),', '"degraded": False,'),
-        ('trace = ["missing_feature:" + name for name in missing]', "trace = []"),
-    ]),
-    ("admit_all_cache", [
-        ("if self._seen[key] < self.hot_threshold:", "if False:"),
-    ]),
-    ("quota_underallocation", [
-        ("    remaining = total_budget\n    for name in active:",
-         "    remaining = total_budget // 2\n    for name in active:"),
-    ]),
-    ("ranking_ignores_score", [
-        ("ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))",
-         "ranked = sorted(scores.items(), key=lambda kv: (kv[1], kv[0]))"),
-    ]),
-]
+CONTROLS = [('single_shard_only', [('_record_document(shards[shard_for(doc_id, count)], doc)', '_record_document(shards[0], doc)')]), ('plain_lru_cache', [('if self._counts.get(key, 0) < self.hot_threshold + 1:', 'if False:'), ('victim = min(\n            self._entries,\n            key=lambda resident: self._counts.get(resident, 0))', 'victim = next(iter(self._entries))'), ('if self._counts.get(victim, 0) > self._counts.get(key, 0):', 'if False:')]), ('equal_quotas_only', [('name: target * cleaned[name] / total_demand', 'name: target / len(quotas)')]), ('silent_rerank', [('"degraded": bool(missing),', '"degraded": False,'), ('"trace": ["missing_feature:" + name for name in missing],', '"trace": [],')]), ('no_rebalance_moves', [('    targets = balanced_targets(values)', '    return []')]), ('flat_cost_model', [('"doc_fetch": 11,', '"doc_fetch": 1,'), ('"cache_miss": 13,', '"cache_miss": 1,')])]
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out-dir", default="")
+    args = parser.parse_args()
     rejected = 0
+    lines = []
     for name, replacements in CONTROLS:
         tmp = stage("reference.patch")
         try:
@@ -84,9 +85,16 @@ def main():
         status = "REJECTED" if code != 0 else "ACCEPTED (bad)"
         if code != 0:
             rejected += 1
-        print("%s: %s, %d failing tests, first: %s" % (
-            name, status, len(failed), failed[0] if failed else "none"))
+        line = "%s: %s, %d failing tests, first: %s" % (
+            name, status, len(failed), failed[0] if failed else "none")
+        lines.append(line)
+        print(line)
     print("negative controls rejected: %d/%d" % (rejected, len(CONTROLS)))
+    if args.out_dir:
+        os.makedirs(args.out_dir, exist_ok=True)
+        with open(os.path.join(args.out_dir, "negative_rejects.log"),
+                  "w") as handle:
+            handle.write("\n".join(lines) + "\n")
     return 0 if rejected == len(CONTROLS) else 1
 
 if __name__ == "__main__":

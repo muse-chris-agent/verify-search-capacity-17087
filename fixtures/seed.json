@@ -1,0 +1,7 @@
+{
+  "seed": 17087,
+  "n_docs": 300,
+  "n_queries": 120,
+  "num_shards": 4,
+  "description": "Public seeded search capacity run. Corpora are generated at runtime by generate_corpus from the seed, so no document data is stored here."
+}

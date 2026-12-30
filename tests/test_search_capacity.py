@@ -12,7 +12,14 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "workspace"))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _candidate in (os.path.join(_HERE, "..", "workspace"),
+                   os.path.join(_HERE, ".."),
+                   os.environ.get("APP_DIR", "")):
+    if _candidate and os.path.exists(
+            os.path.join(_candidate, "searchcap.py")):
+        sys.path.insert(0, _candidate)
+        break
 
 import searchcap as sc
 
@@ -283,6 +290,8 @@ class TestRebalance(unittest.TestCase):
     def test_load_variance_population_definition(self):
         self.assertAlmostEqual(sc.load_variance([2, 4]), 1.0)
         self.assertAlmostEqual(sc.load_variance([5, 5, 5]), 0.0)
+        self.assertAlmostEqual(sc.load_variance([0, 10]), 25.0)
+        self.assertAlmostEqual(sc.load_variance([1, 2, 3]), 2.0 / 3.0)
         self.assertEqual(sc.load_variance([]), 0.0)
 
     def test_rebalance_documents_preserves_multiset(self):
@@ -358,6 +367,13 @@ class TestCorpusReplayCapacity(unittest.TestCase):
                 ["body", "category", "doc_id", "tenant", "title"],
             )
 
+    def test_corpus_query_stream_repeats_hot_terms(self):
+        corpus = sc.generate_corpus(7, 300, 120)
+        counts = {}
+        for query in corpus["queries"]:
+            counts[query["text"]] = counts.get(query["text"], 0) + 1
+        self.assertGreaterEqual(max(counts.values()), 10)
+
     def test_replay_costs_deterministic_and_hits_cheaper(self):
         for seed in (5, 17, 42):
             corpus = sc.generate_corpus(seed, 300, 120)
@@ -370,6 +386,7 @@ class TestCorpusReplayCapacity(unittest.TestCase):
             self.assertTrue(hits, "seed %d produced no cache hits" % seed)
             self.assertTrue(misses)
             self.assertLess(max(r["cost"] for r in hits), min(r["cost"] for r in misses))
+            self.assertTrue(all(r["cost"] == 1 for r in hits))
             again_cache = sc.AdmissionCache(capacity=16)
             again = sc.replay_queries(index, corpus["queries"], again_cache)
             self.assertEqual(rows, again)

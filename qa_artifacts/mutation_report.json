@@ -1,49 +1,49 @@
 {
   "detection_rate": 1.0,
-  "mutants_detected": 31,
-  "mutants_total": 31,
+  "mutants_detected": 35,
+  "mutants_total": 35,
   "results": [
     {
       "detected": true,
-      "failing_tests": 1,
+      "failing_tests": 2,
       "first_failure": "test_tokenize_lowercase_alphanumeric (test_search_capacity.TestTokenizeAndSharding.test_tokenize_lowercase_alphanumeric)",
-      "mutant": "tokenize_keeps_case"
+      "mutant": "tokenize_drops_digits"
     },
     {
       "detected": true,
-      "failing_tests": 1,
+      "failing_tests": 3,
       "first_failure": "test_documents_spread_across_shards (test_search_capacity.TestIndexAndSearch.test_documents_spread_across_shards)",
-      "mutant": "shard_all_zero"
-    },
-    {
-      "detected": true,
-      "failing_tests": 1,
-      "first_failure": "test_duplicate_doc_id_keeps_last_version (test_search_capacity.TestIndexAndSearch.test_duplicate_doc_id_keeps_last_version)",
-      "mutant": "duplicate_keeps_first"
-    },
-    {
-      "detected": true,
-      "failing_tests": 1,
-      "first_failure": "test_upsert_replaces_stale_terms (test_search_capacity.TestIndexAndSearch.test_upsert_replaces_stale_terms)",
-      "mutant": "upsert_keeps_stale_terms"
+      "mutant": "single_shard_placement"
     },
     {
       "detected": true,
       "failing_tests": 2,
-      "first_failure": "test_delete_removes_from_search (test_search_capacity.TestIndexAndSearch.test_delete_removes_from_search)",
-      "mutant": "delete_is_noop"
+      "first_failure": "test_merge_dedupes_sorts_and_drops_tombstones (test_search_capacity.TestSegments.test_merge_dedupes_sorts_and_drops_tombstones)",
+      "mutant": "merge_keeps_tombstones"
     },
     {
       "detected": true,
-      "failing_tests": 5,
-      "first_failure": "test_delete_removes_from_search (test_search_capacity.TestIndexAndSearch.test_delete_removes_from_search)",
-      "mutant": "search_ascending_score"
+      "failing_tests": 1,
+      "first_failure": "test_merge_dedupes_sorts_and_drops_tombstones (test_search_capacity.TestSegments.test_merge_dedupes_sorts_and_drops_tombstones)",
+      "mutant": "merge_unsorted"
+    },
+    {
+      "detected": true,
+      "failing_tests": 2,
+      "first_failure": "test_snapshot_isolated_from_source_mutation (test_search_capacity.TestSegments.test_snapshot_isolated_from_source_mutation)",
+      "mutant": "snapshot_unsorted"
     },
     {
       "detected": true,
       "failing_tests": 4,
       "first_failure": "test_duplicate_doc_id_keeps_last_version (test_search_capacity.TestIndexAndSearch.test_duplicate_doc_id_keeps_last_version)",
-      "mutant": "search_flat_score"
+      "mutant": "search_constant_score"
+    },
+    {
+      "detected": true,
+      "failing_tests": 1,
+      "first_failure": "test_search_tie_breaks_by_doc_id (test_search_capacity.TestIndexAndSearch.test_search_tie_breaks_by_doc_id)",
+      "mutant": "search_tie_reversed"
     },
     {
       "detected": true,
@@ -60,50 +60,44 @@
     {
       "detected": true,
       "failing_tests": 1,
-      "first_failure": "test_search_top_k_and_empty_query (test_search_capacity.TestIndexAndSearch.test_search_top_k_and_empty_query)",
-      "mutant": "search_ignores_top_k"
+      "first_failure": "test_duplicate_doc_id_keeps_last_version (test_search_capacity.TestIndexAndSearch.test_duplicate_doc_id_keeps_last_version)",
+      "mutant": "build_keeps_first_duplicate"
     },
     {
       "detected": true,
-      "failing_tests": 2,
-      "first_failure": "test_merge_dedupes_sorts_and_drops_tombstones (test_search_capacity.TestSegments.test_merge_dedupes_sorts_and_drops_tombstones)",
-      "mutant": "merge_keeps_tombstones"
-    },
-    {
-      "detected": true,
-      "failing_tests": 1,
-      "first_failure": "test_merge_dedupes_sorts_and_drops_tombstones (test_search_capacity.TestSegments.test_merge_dedupes_sorts_and_drops_tombstones)",
-      "mutant": "merge_unsorted_duplicates"
+      "failing_tests": 3,
+      "first_failure": "test_documents_spread_across_shards (test_search_capacity.TestIndexAndSearch.test_documents_spread_across_shards)",
+      "mutant": "build_gathers_first_shard"
     },
     {
       "detected": true,
       "failing_tests": 1,
-      "first_failure": "test_snapshot_isolated_from_source_mutation (test_search_capacity.TestSegments.test_snapshot_isolated_from_source_mutation)",
-      "mutant": "snapshot_shares_lists"
+      "first_failure": "test_delete_removes_from_search (test_search_capacity.TestIndexAndSearch.test_delete_removes_from_search)",
+      "mutant": "delete_keeps_document"
+    },
+    {
+      "detected": true,
+      "failing_tests": 1,
+      "first_failure": "test_upsert_replaces_stale_terms (test_search_capacity.TestIndexAndSearch.test_upsert_replaces_stale_terms)",
+      "mutant": "upsert_not_recorded"
     },
     {
       "detected": true,
       "failing_tests": 1,
       "first_failure": "test_hot_keys_survive_one_hit_burst (test_search_capacity.TestAdmissionCache.test_hot_keys_survive_one_hit_burst)",
-      "mutant": "cache_admits_all"
+      "mutant": "cache_plain_lru_eviction"
     },
     {
       "detected": true,
-      "failing_tests": 1,
+      "failing_tests": 2,
       "first_failure": "test_capacity_never_exceeded_under_churn (test_search_capacity.TestAdmissionCache.test_capacity_never_exceeded_under_churn)",
-      "mutant": "cache_over_capacity"
+      "mutant": "cache_capacity_inflated"
     },
     {
       "detected": true,
-      "failing_tests": 1,
-      "first_failure": "test_repeated_key_eventually_resident_and_hits (test_search_capacity.TestAdmissionCache.test_repeated_key_eventually_resident_and_hits)",
-      "mutant": "cache_hits_not_counted"
-    },
-    {
-      "detected": true,
-      "failing_tests": 4,
+      "failing_tests": 5,
       "first_failure": "test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)",
-      "mutant": "quota_half_budget"
+      "mutant": "quota_equal_split"
     },
     {
       "detected": true,
@@ -113,9 +107,15 @@
     },
     {
       "detected": true,
+      "failing_tests": 3,
+      "first_failure": "test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)",
+      "mutant": "quota_drops_remainder"
+    },
+    {
+      "detected": true,
       "failing_tests": 1,
-      "first_failure": "test_quota_respects_demand_caps (test_search_capacity.TestRecallQuotas.test_quota_respects_demand_caps)",
-      "mutant": "quota_ignores_demand_cap"
+      "first_failure": "test_rerank_missing_feature_degrades_with_trace (test_search_capacity.TestRerank.test_rerank_missing_feature_degrades_with_trace)",
+      "mutant": "rerank_no_coverage_scale"
     },
     {
       "detected": true,
@@ -132,62 +132,86 @@
     {
       "detected": true,
       "failing_tests": 1,
-      "first_failure": "test_rerank_missing_feature_degrades_with_trace (test_search_capacity.TestRerank.test_rerank_missing_feature_degrades_with_trace)",
-      "mutant": "rerank_no_missing_penalty"
-    },
-    {
-      "detected": true,
-      "failing_tests": 1,
       "first_failure": "test_rerank_all_features_missing_uses_base_score (test_search_capacity.TestRerank.test_rerank_all_features_missing_uses_base_score)",
-      "mutant": "rerank_ignores_base_score"
-    },
-    {
-      "detected": true,
-      "failing_tests": 3,
-      "first_failure": "test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)",
-      "mutant": "rebalance_never_moves"
-    },
-    {
-      "detected": true,
-      "failing_tests": 3,
-      "first_failure": "test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)",
-      "mutant": "rebalance_zero_units"
+      "mutant": "rerank_no_base_fallback"
     },
     {
       "detected": true,
       "failing_tests": 1,
       "first_failure": "test_load_variance_population_definition (test_search_capacity.TestRebalance.test_load_variance_population_definition)",
-      "mutant": "variance_cubed"
+      "mutant": "variance_mean_absolute"
     },
     {
       "detected": true,
       "failing_tests": 1,
+      "first_failure": "test_rebalance_reduces_spread_and_preserves_total (test_search_capacity.TestRebalance.test_rebalance_reduces_spread_and_preserves_total)",
+      "mutant": "rebalance_single_units"
+    },
+    {
+      "detected": true,
+      "failing_tests": 1,
+      "first_failure": "test_rebalance_documents_preserves_multiset (test_search_capacity.TestRebalance.test_rebalance_documents_preserves_multiset)",
+      "mutant": "rebalance_documents_stay"
+    },
+    {
+      "detected": true,
+      "failing_tests": 2,
       "first_failure": "test_estimate_cost_uses_fixed_weights (test_search_capacity.TestCostModel.test_estimate_cost_uses_fixed_weights)",
-      "mutant": "cost_ignores_weights"
+      "mutant": "cost_doc_fetch_cheap"
     },
     {
       "detected": true,
       "failing_tests": 1,
+      "first_failure": "test_estimate_cost_rejects_unknown_and_negative (test_search_capacity.TestCostModel.test_estimate_cost_rejects_unknown_and_negative)",
+      "mutant": "cost_unknown_allowed"
+    },
+    {
+      "detected": true,
+      "failing_tests": 2,
       "first_failure": "test_percentile_nearest_rank (test_search_capacity.TestCostModel.test_percentile_nearest_rank)",
-      "mutant": "percentile_is_mean"
+      "mutant": "percentile_midpoint"
+    },
+    {
+      "detected": true,
+      "failing_tests": 1,
+      "first_failure": "test_percentile_rejects_empty_and_bad_pct (test_search_capacity.TestCostModel.test_percentile_rejects_empty_and_bad_pct)",
+      "mutant": "percentile_no_range_check"
     },
     {
       "detected": true,
       "failing_tests": 1,
       "first_failure": "test_corpus_deterministic_per_seed (test_search_capacity.TestCorpusReplayCapacity.test_corpus_deterministic_per_seed)",
-      "mutant": "corpus_ignores_seed"
+      "mutant": "corpus_fixed_seed"
+    },
+    {
+      "detected": true,
+      "failing_tests": 1,
+      "first_failure": "test_corpus_query_stream_repeats_hot_terms (test_search_capacity.TestCorpusReplayCapacity.test_corpus_query_stream_repeats_hot_terms)",
+      "mutant": "corpus_no_hot_queries"
     },
     {
       "detected": true,
       "failing_tests": 1,
       "first_failure": "test_replay_costs_deterministic_and_hits_cheaper (test_search_capacity.TestCorpusReplayCapacity.test_replay_costs_deterministic_and_hits_cheaper)",
-      "mutant": "replay_hit_overpriced"
+      "mutant": "replay_hit_priced_as_miss"
     },
     {
       "detected": true,
       "failing_tests": 1,
       "first_failure": "test_capacity_report_and_budget_verdicts (test_search_capacity.TestCorpusReplayCapacity.test_capacity_report_and_budget_verdicts)",
-      "mutant": "budget_ignores_p95"
+      "mutant": "budget_ignores_cost"
+    },
+    {
+      "detected": true,
+      "failing_tests": 1,
+      "first_failure": "test_capacity_report_and_budget_verdicts (test_search_capacity.TestCorpusReplayCapacity.test_capacity_report_and_budget_verdicts)",
+      "mutant": "budget_ignores_hit_rate"
+    },
+    {
+      "detected": true,
+      "failing_tests": 1,
+      "first_failure": "test_search_top_k_and_empty_query (test_search_capacity.TestIndexAndSearch.test_search_top_k_and_empty_query)",
+      "mutant": "search_ignores_top_k"
     }
   ]
 }

@@ -1,30 +1,31 @@
 # Search capacity governance task
 
+Version v3.0.0. Category B4. Primary language Python.
+
 ## Acceptance behavior first
 
-You are given a starter module at workspace/searchcap.py. It imports and
-runs, but its strategies are naive: every document lands on one shard,
-the cache admits everything, recall quotas split evenly, rerank hides
-missing features, and rebalance does nothing. Your job is to replace
-the strategy internals so the module meets the contract below. Public
-function signatures must stay exactly as they are. The verifier is a
-behavior only test suite. It never inspects your source, so any
-strategy that satisfies the observable contract passes, including
-strategies that differ from the reference approach.
+You are given a starter package under workspace/. The entry point is
+workspace/searchcap.py and the contract areas live in sc modules
+beside it. The package imports and runs, and the operator stack
+around it is complete. Your job is to replace the strategy internals
+so the public contract below holds. Public function signatures must
+stay exactly as they are. The verifier is a behavior suite plus live
+infrastructure checks. Any strategy that satisfies the observable
+contract passes, including strategies that differ from the reference
+approach.
 
-Everything is offline and deterministic. There is no network, no real
-user data, and no wall clock timing anywhere in the verdict. Latency
-is represented by a fixed cost model so the same seeded replay gives
-the same numbers on any machine. Only the Python standard library may
-be used.
+Everything is deterministic. There is no real user data and no wall
+clock timing anywhere in the verdict. Latency is represented by a
+fixed cost model so the same seeded replay gives the same numbers on
+any machine.
 
 ## Index and search contract
 
 1. tokenize(text) returns lowercase alphanumeric tokens in order.
    Empty or punctuation only input returns an empty list.
-2. shard_for(doc_id, num_shards) is stable across calls, always in
-   range, spreads documents across shards, and raises ValueError for
-   a non positive shard count.
+2. shard_for(doc_id, num_shards) is stable across calls and across
+   processes, always in range, spreads documents across shards, and
+   raises ValueError for a non positive shard count.
 3. build_index(docs, num_shards) indexes every document exactly once.
    A repeated doc_id keeps the last version only. Documents carry
    doc_id, title, body, category, and tenant fields.
@@ -125,16 +126,82 @@ be used.
     and min_hit_rate budgets and returns a boolean plus the sorted
     names of every violated budget.
 
-## How the verifier proves it offline
+## Operator stack contract
 
-The test suite builds small hand checked fixtures for exact ranking,
-filtering, merge, quota, rerank, and cost behavior, then replays
-seeded synthetic corpora across several seeds so a solution fitted to
-one fixture cannot pass. The unmodified starter fails the suite. A
-reference implementation passes it, and so does a second
-implementation that uses a segmented cache, a largest remainder quota
-allocator, and a different shard hash. Partial submissions that fix
-only one subsystem are rejected by the remaining contract areas.
+The package ships a real operator stack beside the contract modules.
+Keep it working while you change strategy internals.
+
+The image installs the locked drivers from requirements.lock:
+pg8000 1.31.2 for Postgres and redis 5.2.1 for Redis, with their
+transitive dependencies. Driver imports are optional at import time
+so offline checks run in a plain Python environment. When PGHOST is
+configured the database adapter connects through pg8000.dbapi and
+executes real SQL and transactions. When REDIS_HOST is configured
+the cache adapter uses a real redis.Redis client over TCP with
+ping, setex, get, delete, and sadd. Connections close in finally
+blocks.
+
+docker-compose.yml defines five services on an internal bridge
+network. The db service runs postgres:16.4-alpine and initializes
+the public schema from the single file db/init/001_schema.sql,
+which creates search_runs, shard_loads, query_results, and
+capacity_snapshots. The cache service runs redis:7.2-alpine. The
+api service builds the task image and serves the HTTP API with
+python3 -B searchcap.py serve --host 0.0.0.0 --port 8080 through a
+ThreadingHTTPServer. The solve service mounts only workspace/ and
+runs with no network. The verify service waits for db, cache, and
+api to become healthy, runs stack-check with persistence, and then
+runs the full test suite with REQUIRE_LIVE_INFRA=1.
+
+HTTP endpoints:
+
+1. GET /health probes Postgres with SELECT 1 and Redis with PING
+   when configured, and reports database and cache as ok,
+   not_configured, or error. Offline health still returns 200 with
+   not_configured markers. Live health returns ok for both sides.
+2. POST /search-run accepts seed, n_docs, n_queries, and
+   num_shards. It generates the corpus, builds the index, replays
+   queries, and returns the capacity report fields, shard loads,
+   load spread, hit rate, cost percentiles, quotas, rerank rows,
+   rebalance outcome, top search results, contract probes, a sha256
+   digest, and persisted flags. With live infrastructure the record
+   lands in Postgres as one run row, one shard load row per shard,
+   one query result row per query, and one snapshot row, and in
+   Redis under a searchcap run key with a TTL plus an index set
+   member.
+3. GET /runs/{seed} returns the stored record from cache or
+   database, and 404 when no run exists for that seed.
+4. GET /catalog lists routes, constants, and the module inventory.
+
+The command line entry points are serve with --host and --port, and
+stack-check with an optional --persist flag and --seed value.
+stack-check exercises every package module, probes health over real
+HTTP on an ephemeral port, and with --persist writes the default
+seed run to Postgres and Redis when they are configured.
+
+## How the verifier proves it
+
+Offline, the test suite builds small hand checked fixtures for exact
+ranking, filtering, merge, quota, rerank, and cost behavior, then
+replays seeded synthetic corpora across several seeds so a solution
+fitted to one fixture cannot pass. Service module checks exercise
+configuration, adapters, routes, and the HTTP server. Integrity
+checks keep the import graph inside the standard library plus the
+locked drivers and first party modules, require the real driver and
+server surface, and verify the compose layout. The unmodified
+starter fails the suite. A reference implementation passes it, and
+so does a second implementation that uses a segmented cache, a
+largest remainder quota allocator, and a different shard hash.
+Partial submissions that fix only one subsystem are rejected by the
+remaining contract areas.
+
+Live, docker compose run --rm verify runs the same suite with
+REQUIRE_LIVE_INFRA=1. The live integration checks connect directly
+with pg8000, redis-py, and urllib, independent of the service
+adapters, and prove that a seeded search run lands in the real
+database tables with the expected row counts, in the real cache
+with a TTL and index membership, and through the real HTTP API with
+balanced loads and exact probe figures.
 
 Run the full local verification from the repository root:
 
@@ -143,10 +210,14 @@ Run the full local verification from the repository root:
 
 ## Constraints
 
-1. Standard library only. No third party packages.
-2. No network access, no subprocess calls, no reading files outside
-   the workspace module.
-3. No memorizing fixture doc ids, query strings, or expected results.
-   The seeded replay cases use data your code has never seen.
+1. Use the Python standard library plus the locked pg8000 and redis
+   drivers. No other third party packages.
+2. The solve container has no network. Contract code must not spawn
+   processes or read files outside the workspace package.
+3. No memorizing fixture doc ids, query strings, or expected
+   results. The seeded replay cases use data your code has never
+   seen.
 4. Deterministic behavior only. Do not use wall clock time, process
    dependent hashing, or unseeded randomness in any verdict path.
+5. Keep the operator stack intact: real drivers, the single schema
+   file, the compose services, and the HTTP endpoints above.

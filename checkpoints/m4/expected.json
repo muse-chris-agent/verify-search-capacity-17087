@@ -1,18 +1,35 @@
 {
   "expected": {
+    "budget_ok": false,
+    "budget_violations": [
+      "cost_p95",
+      "load_spread",
+      "min_hit_rate"
+    ],
+    "doc_loads_after": [
+      7,
+      7,
+      6,
+      6
+    ],
+    "doc_multiset_preserved": true,
+    "loads": [
+      120,
+      20,
+      25,
+      15
+    ],
     "loads_after": [
       45,
       45,
       45,
       45
     ],
-    "loads_before": [
-      120,
-      20,
-      25,
-      15
-    ],
+    "move_count": 3,
+    "report_load_spread": 0,
+    "report_total_docs": 300,
     "spread_after": 0,
+    "units_moved": 75,
     "variance_after": 0.0,
     "variance_before": 1887.5
   },

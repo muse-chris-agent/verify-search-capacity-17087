@@ -1,148 +1,346 @@
-diff --git a/workspace/searchcap.py b/workspace/searchcap.py
-index c7e205a..a02d07b 100644
---- a/workspace/searchcap.py
-+++ b/workspace/searchcap.py
-@@ -1,12 +1,13 @@
- # SPDX-License-Identifier: MIT
--"""Starter skeleton for the search capacity task.
-+"""Search and recommendation capacity engine.
+diff --git a/workspace/sc_admission.py b/workspace/sc_admission.py
+index ddd3353..20a812d 100644
+--- a/workspace/sc_admission.py
++++ b/workspace/sc_admission.py
+@@ -15,11 +15,13 @@ from sc_validation import require_positive_int
  
--This baseline wires the public interface together with naive
--strategies so the module imports and runs. It is not expected to
--meet the capacity contract in instruction.md. Replace the strategy
--internals while keeping every public signature.
-+Deterministic, standard library only. Cost figures come from a fixed
-+cost model, never from wall clock timing, so replaying the same seeded
-+corpus and query stream yields identical verdicts on any machine.
+ 
+ class AdmissionCache:
+-    """Bounded result cache.
++    """Bounded result cache with frequency based admission.
+ 
+-    The current policy admits every value it is offered and evicts
+-    the least recently used entry when the cache is full. The hot
+-    threshold is recorded for reporting.
++    Request counts are tracked per key. While space remains every
++    offered value is admitted. Once full, a new key must have been
++    requested at least hot_threshold times to displace the resident
++    entry with the lowest request count, so a burst of one hit
++    wonders cannot evict the hot set.
+     """
+ 
+     def __init__(self, capacity, hot_threshold=2):
+@@ -27,6 +29,7 @@ class AdmissionCache:
+         self.hot_threshold = require_positive_int(
+             hot_threshold, "hot_threshold")
+         self._entries = OrderedDict()
++        self._counts = {}
+         self.hits = 0
+         self.misses = 0
+         self.admissions = 0
+@@ -35,6 +38,7 @@ class AdmissionCache:
+ 
+     def get(self, key):
+         """Return a cached value, counting the hit or the miss."""
++        self._counts[key] = self._counts.get(key, 0) + 1
+         if key in self._entries:
+             self.hits += 1
+             self._entries.move_to_end(key)
+@@ -43,13 +47,29 @@ class AdmissionCache:
+         return None
+ 
+     def put(self, key, value):
+-        """Store one value, evicting least recently used entries."""
+-        while (len(self._entries) >= self.capacity
+-               and key not in self._entries):
+-            self._entries.popitem(last=False)
+-            self.evictions += 1
++        """Store one value under the frequency admission policy."""
++        self._counts[key] = self._counts.get(key, 0) + 1
++        if key in self._entries:
++            self._entries[key] = value
++            self._entries.move_to_end(key)
++            self.admissions += 1
++            return True
++        if len(self._entries) < self.capacity:
++            self._entries[key] = value
++            self.admissions += 1
++            return True
++        if self._counts.get(key, 0) < self.hot_threshold + 1:
++            self.rejected += 1
++            return False
++        victim = min(
++            self._entries,
++            key=lambda resident: self._counts.get(resident, 0))
++        if self._counts.get(victim, 0) > self._counts.get(key, 0):
++            self.rejected += 1
++            return False
++        del self._entries[victim]
++        self.evictions += 1
+         self._entries[key] = value
+-        self._entries.move_to_end(key)
+         self.admissions += 1
+         return True
+ 
+@@ -70,6 +90,7 @@ class AdmissionCache:
+     def clear(self):
+         """Drop every resident entry and reset the counters."""
+         self._entries.clear()
++        self._counts.clear()
+         self.hits = 0
+         self.misses = 0
+         self.admissions = 0
+diff --git a/workspace/sc_corpus.py b/workspace/sc_corpus.py
+index b32ec37..7cf35d4 100644
+--- a/workspace/sc_corpus.py
++++ b/workspace/sc_corpus.py
+@@ -13,22 +13,27 @@ from sc_constants import CATEGORIES, HOT_TERMS, TENANTS, VOCAB
+ from sc_text import most_common_terms, vocabulary_of
+ from sc_validation import require_non_negative_int
+ 
+-_STREAM_SEED = 1234
++_HOT_SHARE = 0.7
+ 
+ 
+ def generate_corpus(seed, n_docs, n_queries):
+     """Generate a synthetic corpus and query stream.
+ 
+-    The current stream draws from a fixed internal sequence and
+-    records the requested seed on the result. Query text is a single
+-    vocabulary word chosen evenly across the vocabulary.
++    Generation is fully deterministic per seed. The query stream
++    repeats hot terms so cache behavior is exercised, while the
++    remaining queries draw evenly from the full vocabulary.
+     """
+     doc_count = require_non_negative_int(n_docs, "n_docs")
+     query_count = require_non_negative_int(n_queries, "n_queries")
+-    rng = random.Random(_STREAM_SEED)
++    rng = random.Random(int(seed))
+     docs = []
+     for position in range(doc_count):
+-        words = [rng.choice(VOCAB) for _ in range(rng.randint(4, 14))]
++        words = []
++        for _ in range(rng.randint(4, 14)):
++            if rng.random() < 0.35:
++                words.append(rng.choice(HOT_TERMS))
++            else:
++                words.append(rng.choice(VOCAB))
+         docs.append({
+             "doc_id": "doc-%05d" % position,
+             "title": " ".join(words[:3]),
+@@ -38,15 +43,18 @@ def generate_corpus(seed, n_docs, n_queries):
+         })
+     queries = []
+     for position in range(query_count):
++        if rng.random() < _HOT_SHARE:
++            text = rng.choice(HOT_TERMS)
++        else:
++            text = rng.choice(VOCAB)
+         queries.append({
+             "query_id": "q-%05d" % position,
+-            "text": rng.choice(VOCAB),
++            "text": text,
+             "tick": position,
+             "category": None,
+         })
+     return {"seed": int(seed), "docs": docs, "queries": queries}
+ 
+-
+ def corpus_categories(docs):
+     """Count documents per category label."""
+     counts = {}
+diff --git a/workspace/sc_cost.py b/workspace/sc_cost.py
+index ac360bb..81d47f2 100644
+--- a/workspace/sc_cost.py
++++ b/workspace/sc_cost.py
+@@ -13,42 +13,50 @@ from sc_constants import COST_WEIGHTS, known_cost_components
+ 
+ 
+ def estimate_cost(counts):
+-    """Price a mapping of operation counts.
++    """Price a mapping of operation counts with the fixed weights.
+ 
+-    The current pricing adds the counts together and records the
+-    published weight table for operator reports.
++    Unknown components and negative counts raise ValueError.
+     """
+-    _ = dict(COST_WEIGHTS)
+     total = 0
+     for name, amount in dict(counts).items():
+-        _ = str(name)
+-        total += int(amount)
++        if name not in COST_WEIGHTS:
++            raise ValueError("unknown cost component: %s" % name)
++        count = int(amount)
++        if count < 0:
++            raise ValueError("cost count must not be negative: %s" % name)
++        total += COST_WEIGHTS[name] * count
+     return total
+ 
+-
+ def percentile(values, pct):
+-    """Return a percentile figure for a value list.
++    """Return the nearest rank percentile of a value list.
+ 
+-    The current figure averages the values and records the requested
+-    percentile for the operator report. An empty list raises
+-    ValueError.
++    Empty input or a pct outside 0 to 100 raises ValueError.
+     """
+-    numbers = [float(value) for value in values]
++    numbers = sorted(values)
+     if not numbers:
+         raise ValueError("percentile needs at least one value")
+-    _ = float(pct)
+-    average = sum(numbers) / len(numbers)
+-    if all(float(value).is_integer() for value in numbers):
+-        return average
+-    return average
+-
++    percent = float(pct)
++    if percent < 0 or percent > 100:
++        raise ValueError("pct must be between 0 and 100")
++    rank = int(-(-percent * len(numbers) // 100))
++    index = min(len(numbers), max(1, rank)) - 1
++    return numbers[index]
+ 
+ def cost_for_replay(cache_hit, result_count, term_count=1):
+-    """Price one replayed query from its cache outcome."""
++    """Price one replayed query from its cache outcome.
++
++    A hit pays the cache hit weight only. A miss pays the miss
++    weight plus posting reads per term and fetch and scoring work
++    per returned document, so a hit always costs less than a miss.
++    """
+     if cache_hit:
+         return estimate_cost({"cache_hit": 1})
+-    return 100
+-
++    return estimate_cost({
++        "cache_miss": 1,
++        "posting_read": max(1, int(term_count)),
++        "doc_fetch": int(result_count),
++        "score_doc": int(result_count),
++    })
+ 
+ def cost_breakdown(counts):
+     """Return per component counts beside their published weights."""
+diff --git a/workspace/sc_index.py b/workspace/sc_index.py
+index bbc6436..fc2f2ef 100644
+--- a/workspace/sc_index.py
++++ b/workspace/sc_index.py
+@@ -9,6 +9,7 @@ returns ranked rows carrying the document id, its score, the owning
+ shard, and the stored category and tenant labels.
  """
  
-+import hashlib
-+import math
- import random
- import re
- from collections import Counter, OrderedDict
-@@ -36,15 +37,18 @@ VOCAB = [
++from sc_sharding import shard_for
+ from sc_text import distinct_query_terms, term_counter
+ from sc_validation import require_positive_int, validate_document
+ 
+@@ -35,19 +36,41 @@ def _record_document(shard, doc):
+             ids.append(doc_id)
  
  
- def tokenize(text):
-+    """Lowercase alphanumeric tokens in order of appearance."""
-     if not text:
-         return []
-     return TOKEN_RE.findall(text.lower())
- 
- 
- def shard_for(doc_id, num_shards):
-+    """Stable shard assignment from a hash of the document id."""
-     if num_shards < 1:
-         raise ValueError("num_shards must be positive")
--    return hash(str(doc_id)) % num_shards
-+    digest = hashlib.sha256(str(doc_id).encode("utf-8")).hexdigest()
-+    return int(digest[:8], 16) % num_shards
- 
- 
- def _doc_terms(doc):
-@@ -52,6 +56,11 @@ def _doc_terms(doc):
- 
- 
- def build_index(docs, num_shards=4):
-+    """Build a sharded inverted index from document dicts.
++def _remove_document(index, doc_id):
++    target = str(doc_id)
++    for shard in index["shards"]:
++        shard["docs"].pop(target, None)
++        shard["term_freq"].pop(target, None)
++        empty_terms = []
++        for term, ids in shard["postings"].items():
++            if target in ids:
++                ids.remove(target)
++            if not ids:
++                empty_terms.append(term)
++        for term in empty_terms:
++            del shard["postings"][term]
++        shard["tombstones"].discard(target)
 +
-+    Each shard holds its documents, sorted posting lists, and one
-+    segment per build batch. Duplicate ids keep the last version.
-+    """
-     if num_shards < 1:
-         raise ValueError("num_shards must be positive")
-     shards = []
-@@ -63,78 +72,158 @@ def build_index(docs, num_shards=4):
-             "segments": [],
-             "tombstones": set(),
-         })
++
+ def build_index(docs, num_shards=4):
+     """Build an index over a document collection.
+ 
+-    The current placement gathers documents into the first shard so
+-    scans stay simple, and a repeated identifier overwrites the
+-    stored document while its earlier postings remain recorded.
++    A repeated identifier keeps the last version only. Each
++    document is placed on the shard that owns its identifier, and
++    posting lists are stored sorted for deterministic reads.
+     """
+     count = require_positive_int(num_shards, "num_shards")
+-    shards = [_empty_shard(sid) for sid in range(count)]
 +    latest = {}
      for doc in docs:
--        shard = shards[0]
--        shard["docs"][doc["doc_id"]] = dict(doc)
-+        latest[doc["doc_id"]] = doc
+         validate_document(doc)
+-        _record_document(shards[0], doc)
++        latest[str(doc["doc_id"])] = doc
++    shards = [_empty_shard(sid) for sid in range(count)]
 +    for doc_id in sorted(latest):
 +        doc = latest[doc_id]
-+        shard = shards[shard_for(doc_id, num_shards)]
-+        shard["docs"][doc_id] = dict(doc)
-         for term in _doc_terms(doc):
--            shard["postings"].setdefault(term, []).append(doc["doc_id"])
-+            shard["postings"].setdefault(term, []).append(doc_id)
++        _record_document(shards[shard_for(doc_id, count)], doc)
      for shard in shards:
--        shard["segments"] = [dict(shard["postings"])] if shard["postings"] else []
-+        segment = {}
-+        for term, ids in shard["postings"].items():
++        for ids in shard["postings"].values():
 +            ids.sort()
-+            segment[term] = list(ids)
-+        shard["segments"] = [segment] if segment else []
-     return {"num_shards": num_shards, "shards": shards}
+         if shard["postings"]:
+             shard["segments"] = [
+                 {term: list(ids)
+@@ -55,50 +78,68 @@ def build_index(docs, num_shards=4):
+             ]
+     return {"num_shards": count, "shards": shards}
  
- 
-+def _all_docs(index):
-+    docs = {}
-+    for shard in index["shards"]:
-+        for doc_id, doc in shard["docs"].items():
-+            if doc_id not in shard["tombstones"]:
-+                docs[doc_id] = doc
-+    return docs
-+
-+
+-
  def upsert_doc(index, doc):
--    shard = index["shards"][0]
--    shard["docs"][doc["doc_id"]] = dict(doc)
-+    """Insert or replace a document, removing stale postings."""
-+    doc_id = doc["doc_id"]
-+    delete_doc(index, doc_id)
-+    shard = index["shards"][shard_for(doc_id, index["num_shards"])]
-+    shard["tombstones"].discard(doc_id)
-+    shard["docs"][doc_id] = dict(doc)
-     for term in _doc_terms(doc):
-         ids = shard["postings"].setdefault(term, [])
--        if doc["doc_id"] not in ids:
--            ids.append(doc["doc_id"])
-+        if doc_id not in ids:
-+            ids.append(doc_id)
-+            ids.sort()
-     return index
- 
- 
- def delete_doc(index, doc_id):
-+    """Remove a document from postings and record a tombstone."""
-     for shard in index["shards"]:
--        shard["docs"].pop(doc_id, None)
-+        if doc_id in shard["docs"]:
-+            del shard["docs"][doc_id]
-+            shard["tombstones"].add(doc_id)
-+            empty = []
-+            for term, ids in shard["postings"].items():
-+                if doc_id in ids:
-+                    ids.remove(doc_id)
-+                if not ids:
-+                    empty.append(term)
-+            for term in empty:
-+                del shard["postings"][term]
-     return index
- 
- 
- def search(index, query, top_k=10, category=None, tenant=None):
--    terms = set(tokenize(query))
--    results = []
-+    """Ranked search across shards.
+-    """Insert or replace one document in the index."""
++    """Insert or replace one document in the index.
 +
-+    Score is the summed term frequency of distinct query terms.
-+    Ties break by ascending doc_id so ordering is fully stable.
-+    Filters apply before ranking. Deleted documents never appear.
++    Any earlier version is removed from its shard first, so stale
++    terms stop matching and new terms match with new frequencies.
 +    """
-+    terms = sorted(set(tokenize(query)))
-+    if not terms or top_k < 1:
-+        return []
-+    docs = _all_docs(index)
-+    scores = Counter()
-+    shard_of = {}
+     validate_document(doc)
+-    _record_document(index["shards"][0], doc)
++    _remove_document(index, doc["doc_id"])
++    shard = index["shards"][
++        shard_for(doc["doc_id"], index["num_shards"])]
++    _record_document(shard, doc)
++    for ids in shard["postings"].values():
++        ids.sort()
+     return index
+ 
+-
+ def delete_doc(index, doc_id):
+-    """Remove one document from the stored fields of every shard."""
+-    target = str(doc_id)
+-    for shard in index["shards"]:
+-        shard["docs"].pop(target, None)
+-        shard["tombstones"].add(target)
++    """Remove one document from every shard and record a tombstone."""
++    _remove_document(index, doc_id)
++    owner = shard_for(doc_id, index["num_shards"])
++    index["shards"][owner]["tombstones"].add(str(doc_id))
+     return index
+ 
+-
+ def search(index, query, top_k=10, category=None, tenant=None):
+     """Search the index for documents matching the query terms.
+ 
+-    The current ranking gives every matching document the same score
+-    and returns matches in stored order. Category and tenant labels
+-    ride along on each row for the caller to inspect.
++    A document scores the summed term frequency of the distinct
++    query terms. Category and tenant filters apply before ranking.
++    Ordering is score descending, then doc_id ascending. An empty
++    query, an unknown term, or top_k below one returns no rows.
+     """
+-    terms = set(distinct_query_terms(query))
++    terms = distinct_query_terms(query)
+     if not terms or int(top_k) < 1:
+         return []
+     results = []
      for shard in index["shards"]:
 -        for doc_id, doc in shard["docs"].items():
--            if terms & set(_doc_terms(doc)):
++        candidates = set()
++        for term in terms:
++            candidates.update(shard["postings"].get(term, ()))
++        for doc_id in candidates:
++            doc = shard["docs"].get(doc_id)
++            if doc is None:
++                continue
++            if category is not None and doc.get("category") != category:
++                continue
++            if tenant is not None and doc.get("tenant") != tenant:
++                continue
+             frequencies = shard["term_freq"].get(doc_id, {})
+-            if terms & set(frequencies):
 -                results.append({
 -                    "doc_id": doc_id,
 -                    "score": 1,
@@ -152,394 +350,427 @@ index c7e205a..a02d07b 100644
 -                    "degraded": False,
 -                    "trace": [],
 -                })
--    return results[:top_k]
-+        for term in terms:
-+            for doc_id in shard["postings"].get(term, []):
-+                doc = docs.get(doc_id)
-+                if doc is None:
-+                    continue
-+                if category is not None and doc.get("category") != category:
-+                    continue
-+                if tenant is not None and doc.get("tenant") != tenant:
-+                    continue
-+                scores[doc_id] += _doc_terms(doc)[term]
-+                shard_of[doc_id] = shard["shard_id"]
-+    ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
-+    results = []
-+    for doc_id, score in ranked[:top_k]:
-+        results.append({
-+            "doc_id": doc_id,
-+            "score": score,
-+            "shard": shard_of[doc_id],
-+            "category": docs[doc_id].get("category"),
-+            "tenant": docs[doc_id].get("tenant"),
-+            "degraded": False,
-+            "trace": [],
-+        })
-+    return results
++            score = sum(frequencies.get(term, 0) for term in terms)
++            if score <= 0:
++                continue
++            results.append({
++                "doc_id": doc_id,
++                "score": score,
++                "shard": shard["shard_id"],
++                "category": doc.get("category"),
++                "tenant": doc.get("tenant"),
++                "degraded": False,
++                "trace": [],
++            })
++    results.sort(key=lambda row: (-row["score"], row["doc_id"]))
+     return results[: int(top_k)]
  
- 
- def freeze_segments(segments):
--    return tuple(segments)
-+    """Deep copy segments into an immutable snapshot view.
-+
-+    Later mutation of the source segments must not leak into the
-+    snapshot, so a query issued during a merge reads either the
-+    complete pre merge state or the complete post merge state.
-+    """
-+    snapshot = []
-+    for segment in segments:
-+        frozen = {}
-+        for term, ids in segment.items():
-+            frozen[term] = tuple(sorted(set(ids)))
-+        snapshot.append(frozen)
-+    return tuple(snapshot)
- 
- 
- def merge_segments(segments, tombstones=()):
-+    """Merge segment posting dicts, dropping tombstoned doc ids."""
-+    dead = set(tombstones)
-     merged = {}
-     for segment in segments:
-         for term, ids in segment.items():
--            merged.setdefault(term, []).extend(ids)
--    return merged
-+            bucket = merged.setdefault(term, set())
-+            for doc_id in ids:
-+                if doc_id not in dead:
-+                    bucket.add(doc_id)
-+    return {term: sorted(ids) for term, ids in sorted(merged.items()) if ids}
- 
- 
- def query_snapshot(snapshot, term):
--    found = []
-+    """Doc ids for one term across a frozen snapshot, sorted unique."""
-+    found = set()
-     for segment in snapshot:
--        found.extend(segment.get(term, ()))
--    return found
-+        found.update(segment.get(term, ()))
-+    return sorted(found)
- 
- 
- class AdmissionCache:
--    """Plain least recently used cache with no admission control."""
-+    """Result cache with frequency based admission.
-+
-+    A key is admitted only after it has been requested at least
-+    hot_threshold times, so one hit wonders cannot evict the hot
-+    set during a long tail burst. Eviction is least recently used
-+    among admitted entries.
-+    """
- 
-     def __init__(self, capacity, hot_threshold=2):
-         if capacity < 1:
-             raise ValueError("capacity must be positive")
-         self.capacity = capacity
--        self.hot_threshold = hot_threshold
-+        self.hot_threshold = max(1, hot_threshold)
-         self._entries = OrderedDict()
-+        self._seen = Counter()
-         self.hits = 0
-         self.misses = 0
-         self.admissions = 0
-@@ -147,10 +236,19 @@ class AdmissionCache:
-             self._entries.move_to_end(key)
-             return self._entries[key]
-         self.misses += 1
-+        self._seen[key] += 1
-         return None
- 
-     def put(self, key, value):
--        while len(self._entries) >= self.capacity and key not in self._entries:
-+        """Offer a value. Returns True when the key is resident."""
-+        if key in self._entries:
-+            self._entries[key] = value
-+            self._entries.move_to_end(key)
-+            return True
-+        if self._seen[key] < self.hot_threshold:
-+            self.rejected += 1
-+            return False
-+        while len(self._entries) >= self.capacity:
-             self._entries.popitem(last=False)
-             self.evictions += 1
-         self._entries[key] = value
-@@ -181,65 +279,173 @@ class AdmissionCache:
- 
- 
+-
+ def index_loads(index):
+     """Return the document count held by each shard."""
+     return [len(shard["docs"]) for shard in index["shards"]]
+diff --git a/workspace/sc_quota.py b/workspace/sc_quota.py
+index 4cf712f..e2ae781 100644
+--- a/workspace/sc_quota.py
++++ b/workspace/sc_quota.py
+@@ -13,21 +13,60 @@ from sc_validation import validate_demands
  def recall_quotas(demands, total_budget, min_guarantee=1):
--    quotas = {name: 0 for name in sorted(demands)}
--    if total_budget <= 0 or not quotas:
-+    """Allocate a recall budget across channels.
-+
-+    Every channel with positive demand receives min_guarantee when
-+    the budget allows it. The remainder follows demand share, and
-+    the allocation never exceeds the budget or a channel demand.
-+    A channel with larger demand never receives less than a channel
-+    with smaller demand when both are uncapped.
-+    """
-+    channels = sorted(demands)
-+    quotas = {name: 0 for name in channels}
-+    if total_budget <= 0:
-+        return quotas
-+    active = [name for name in channels if demands[name] > 0]
-+    if not active:
+     """Divide a recall budget across channels.
+ 
+-    The current policy splits the budget into equal shares, one per
+-    channel, and records the minimum guarantee for reporting. A zero
+-    or negative budget allocates zero to every channel.
++    Allocation is proportional to demand, capped by each channel
++    demand, and sums to the budget or to total demand when demand
++    is smaller. When the budget allows, every channel with positive
++    demand receives at least min_guarantee, capped by its demand.
++    A channel with zero demand receives zero.
+     """
+     cleaned = validate_demands(demands)
+     quotas = {name: 0 for name in sorted(cleaned)}
+     budget = int(total_budget)
+-    if budget <= 0 or not quotas:
++    total_demand = sum(cleaned.values())
++    target = min(budget, total_demand)
++    if target <= 0 or not quotas:
          return quotas
--    share = total_budget // len(quotas)
--    for name in quotas:
+-    share = budget // len(quotas)
++    exact = {
++        name: target * cleaned[name] / total_demand
++        for name in quotas
++    }
++    guarantee = {
++        name: min(int(min_guarantee), cleaned[name])
++        if cleaned[name] > 0 else 0
++        for name in quotas
++    }
++    if sum(guarantee.values()) <= target:
++        shortfall = 0.0
++        for name in quotas:
++            if exact[name] < guarantee[name]:
++                shortfall += guarantee[name] - exact[name]
++                exact[name] = float(guarantee[name])
++        donors = [
++            name for name in quotas
++            if exact[name] > guarantee[name]
++        ]
++        donor_room = sum(
++            exact[name] - guarantee[name] for name in donors)
++        if shortfall > 0 and donor_room > 0:
++            for name in donors:
++                room = exact[name] - guarantee[name]
++                exact[name] -= shortfall * room / donor_room
+     for name in quotas:
 -        quotas[name] = share
-+    remaining = total_budget
-+    for name in active:
-+        grant = min(min_guarantee, demands[name], remaining)
-+        quotas[name] = grant
-+        remaining -= grant
-+        if remaining <= 0:
-+            return quotas
-+    while remaining > 0:
-+        open_channels = [n for n in active if quotas[n] < demands[n]]
-+        if not open_channels:
++        quotas[name] = min(cleaned[name], int(exact[name]))
++    remainder = target - sum(quotas.values())
++    ranked = sorted(
++        quotas,
++        key=lambda name: (
++            -(exact[name] - int(exact[name])),
++            -cleaned[name], name))
++    for name in ranked:
++        if remainder <= 0:
 +            break
-+        total_demand = sum(demands[n] for n in open_channels)
-+        progressed = False
-+        for name in sorted(open_channels, key=lambda n: (-demands[n], n)):
-+            if remaining <= 0:
-+                break
-+            share = max(1, (remaining * demands[name]) // max(1, total_demand))
-+            grant = min(share, demands[name] - quotas[name], remaining)
-+            if grant > 0:
-+                quotas[name] += grant
-+                remaining -= grant
-+                progressed = True
-+        if not progressed:
-+            break
++        if quotas[name] < cleaned[name]:
++            quotas[name] += 1
++            remainder -= 1
      return quotas
  
+-
+ def quota_total(quotas):
+     """Return the summed allocation across channels."""
+     return sum(int(value) for value in dict(quotas).values())
+diff --git a/workspace/sc_rebalance.py b/workspace/sc_rebalance.py
+index 0aadf44..27bc848 100644
+--- a/workspace/sc_rebalance.py
++++ b/workspace/sc_rebalance.py
+@@ -12,17 +12,15 @@ from sc_validation import validate_loads
  
+ 
+ def load_variance(loads):
+-    """Return a dispersion figure for shard loads.
++    """Return the population variance of shard loads.
+ 
+-    The current figure averages the absolute distance from the mean
+-    load. Empty and uniform load lists report zero.
++    Empty and uniform load lists report zero.
+     """
+     values = validate_loads(loads)
+     if not values:
+         return 0.0
+     mean = sum(values) / len(values)
+-    return sum(abs(value - mean) for value in values) / len(values)
+-
++    return sum((value - mean) ** 2 for value in values) / len(values)
+ 
+ def load_spread(loads):
+     """Return the gap between the heaviest and lightest shard."""
+@@ -35,15 +33,43 @@ def load_spread(loads):
+ def plan_rebalance(loads, max_moves=64):
+     """Plan moves that even out shard loads.
+ 
+-    The current planner records the load figures and returns an
+-    empty move list, leaving placement unchanged for this pass.
++    Targets split the total as evenly as possible. Surplus shards
++    send units to deficit shards until every shard sits at its
++    target, which brings the spread to at most one while preserving
++    the total. Already balanced loads need no moves.
+     """
+     values = validate_loads(loads)
+-    _ = int(max_moves)
+     if len(values) < 2 or load_spread(values) <= 1:
+         return []
+-    return []
+-
++    targets = balanced_targets(values)
++    surplus = [
++        [sid, values[sid] - targets[sid]]
++        for sid in range(len(values)) if values[sid] > targets[sid]
++    ]
++    deficit = [
++        [sid, targets[sid] - values[sid]]
++        for sid in range(len(values)) if values[sid] < targets[sid]
++    ]
++    moves = []
++    source_pos = 0
++    target_pos = 0
++    while source_pos < len(surplus) and target_pos < len(deficit):
++        units = min(surplus[source_pos][1], deficit[target_pos][1])
++        if units > 0:
++            moves.append({
++                "source": surplus[source_pos][0],
++                "target": deficit[target_pos][0],
++                "units": units,
++            })
++        surplus[source_pos][1] -= units
++        deficit[target_pos][1] -= units
++        if surplus[source_pos][1] == 0:
++            source_pos += 1
++        if deficit[target_pos][1] == 0:
++            target_pos += 1
++        if len(moves) >= int(max_moves):
++            break
++    return moves
+ 
+ def apply_rebalance(loads, moves):
+     """Apply planned moves to load figures and return new loads."""
+@@ -60,12 +86,18 @@ def apply_rebalance(loads, moves):
+ def rebalance_documents(shard_docs, moves):
+     """Apply planned moves to per shard document id lists.
+ 
+-    The current pass returns each shard list in sorted order and
+-    records the move list for the operator report.
++    Documents move from the end of each sorted source list to the
++    target shard. The exact multiset of documents is preserved.
+     """
+-    _ = list(moves)
+-    return [sorted(str(doc_id) for doc_id in ids) for ids in shard_docs]
+-
++    work = [sorted(str(doc_id) for doc_id in ids) for ids in shard_docs]
++    for move in moves:
++        source = int(move["source"])
++        target = int(move["target"])
++        units = int(move["units"])
++        moving = work[source][len(work[source]) - units:]
++        del work[source][len(work[source]) - units:]
++        work[target].extend(moving)
++    return [sorted(ids) for ids in work]
+ 
+ def balanced_targets(loads):
+     """Return the even load each shard would carry at the same total."""
+diff --git a/workspace/sc_replay.py b/workspace/sc_replay.py
+index 097c50d..2dd5ef0 100644
+--- a/workspace/sc_replay.py
++++ b/workspace/sc_replay.py
+@@ -19,7 +19,8 @@ def replay_queries(index, queries, cache, top_k=10):
+     rows = []
+     for query in queries:
+         text = str(query.get("text", ""))
+-        key = normalize_query(text)
++        key = normalize_query(text) + "|" + str(
++            query.get("category") or "")
+         cached = cache.get(key)
+         if cached is not None:
+             doc_ids = list(cached)
+diff --git a/workspace/sc_report.py b/workspace/sc_report.py
+index 05a0566..a00df50 100644
+--- a/workspace/sc_report.py
++++ b/workspace/sc_report.py
+@@ -33,13 +33,24 @@ def capacity_report(index, replay_rows, cache):
+ def within_budget(report, budgets):
+     """Check a report against budget ceilings and floors.
+ 
+-    The current verdict records the budget mapping and reports the
+-    run as inside budget with an empty violation list.
++    The cost_p95 and load_spread budgets are ceilings and the
++    min_hit_rate budget is a floor. Returns a boolean plus the
++    sorted names of every violated budget.
+     """
+-    _ = dict(budgets or {})
+-    _ = dict(report or {})
+-    return (True, [])
+-
++    limits = dict(budgets or {})
++    violations = []
++    if "cost_p95" in limits:
++        if float(report["cost_p95"]) > float(limits["cost_p95"]):
++            violations.append("cost_p95")
++    if "load_spread" in limits:
++        if int(report["load_spread"]) > int(limits["load_spread"]):
++            violations.append("load_spread")
++    if "min_hit_rate" in limits:
++        if float(report["cache"]["hit_rate"]) < float(
++                limits["min_hit_rate"]):
++            violations.append("min_hit_rate")
++    violations.sort()
++    return (not violations, violations)
+ 
+ def budget_margins(report, budgets):
+     """Return the signed headroom for each named budget."""
+diff --git a/workspace/sc_rerank.py b/workspace/sc_rerank.py
+index efb2535..363dfee 100644
+--- a/workspace/sc_rerank.py
++++ b/workspace/sc_rerank.py
+@@ -14,28 +14,38 @@ from sc_validation import validate_weights
  def rerank(candidates, feature_weights):
-+    """Rerank candidates with explicit missing feature degradation.
-+
-+    Score is the weighted average over present features. Missing
-+    features are named in the trace and set degraded True. When no
-+    feature is present the base score is used, still degraded.
+     """Score and order candidates by their weighted features.
+ 
+-    The current policy sums weight times value over the features a
+-    candidate carries and orders by that total. Rows report a clear
+-    degraded flag and an empty trace.
++    The score is the weighted average of present features scaled by
++    the share of total weight present, so a partial candidate cannot
++    tie a complete one on the same values. Missing features mark the
++    row degraded and add one trace entry per missing feature. When
++    every feature is missing the candidate falls back to base_score.
 +    Ordering is score descending, then doc_id ascending.
-+    """
-+    total_weight = sum(feature_weights.values())
+     """
+     weights = validate_weights(feature_weights)
++    total_weight = sum(weights.values())
      output = []
-     for cand in candidates:
-         features = cand.get("features", {})
--        score = sum(feature_weights.get(n, 0) * v for n, v in features.items())
-+        present = [name for name in feature_weights if name in features]
-+        missing = sorted(name for name in feature_weights if name not in features)
-+        if present:
-+            weighted = sum(feature_weights[n] * features[n] for n in present)
-+            present_weight = sum(feature_weights[n] for n in present)
-+            score = weighted / present_weight if present_weight else 0.0
-+            if missing and total_weight:
-+                score = score * (present_weight / total_weight) ** 0.5
+     for candidate in candidates:
+         features = dict(candidate.get("features", {}) or {})
+-        score = sum(
+-            weights.get(name, 0.0) * float(value)
+-            for name, value in features.items()
+-        )
++        missing = [name for name in weights if name not in features]
++        present_weight = sum(
++            weights[name] for name in weights if name in features)
++        if total_weight <= 0 or present_weight <= 0:
++            score = float(candidate.get("base_score", 0.0))
 +        else:
-+            score = float(cand.get("base_score", 0.0))
-+        trace = ["missing_feature:" + name for name in missing]
++            average = sum(
++                weights[name] * float(features[name])
++                for name in weights if name in features
++            ) / present_weight
++            score = average * present_weight / total_weight
          output.append({
-             "doc_id": cand["doc_id"],
+             "doc_id": str(candidate["doc_id"]),
              "score": round(score, 6),
 -            "degraded": False,
 -            "trace": [],
 +            "degraded": bool(missing),
-+            "trace": trace,
++            "trace": ["missing_feature:" + name for name in missing],
          })
 -    output.sort(key=lambda row: -row["score"])
 +    output.sort(key=lambda row: (-row["score"], row["doc_id"]))
      return output
  
+-
+ def feature_coverage(candidate, feature_weights):
+     """Return the fraction of weighted features a candidate carries."""
+     weights = validate_weights(feature_weights)
+diff --git a/workspace/sc_segments.py b/workspace/sc_segments.py
+index 18fa206..11afabb 100644
+--- a/workspace/sc_segments.py
++++ b/workspace/sc_segments.py
+@@ -10,31 +10,44 @@ half merged state.
  
- def load_variance(loads):
-+    """Population variance of shard loads."""
-     if not loads:
-         return 0.0
-     mean = sum(loads) / len(loads)
--    return sum(abs(value - mean) for value in loads) / len(loads)
-+    return sum((value - mean) ** 2 for value in loads) / len(loads)
  
+ def merge_segments(segments, tombstones=()):
+-    """Merge posting segments into one posting map.
++    """Merge posting segments into sorted unique posting lists.
  
- def plan_rebalance(loads, max_moves=64):
--    return []
-+    """Plan unit moves that pull shard loads toward the mean.
-+
-+    Returns a list of dicts with source, target, and units. Total
-+    load is preserved and the spread never grows.
+-    The current merge concatenates the posting list of each term
+-    across segments in arrival order. Tombstoned identifiers are
+-    recorded by the caller for the next compaction pass.
++    Tombstoned identifiers are dropped from every term, and terms
++    left with no surviving documents are omitted from the result.
+     """
+-    merged = {}
++    banned = {str(item) for item in tombstones}
++    collected = {}
+     for segment in segments:
+         for term, ids in dict(segment).items():
+-            merged.setdefault(str(term), []).extend(list(ids))
+-    return merged
+-
++            bucket = collected.setdefault(str(term), set())
++            for doc_id in ids:
++                if str(doc_id) not in banned:
++                    bucket.add(str(doc_id))
++    return {
++        term: sorted(ids)
++        for term, ids in sorted(collected.items()) if ids
++    }
+ 
+ def freeze_segments(segments):
+-    """Freeze segments into a snapshot tuple for query reads."""
+-    return tuple(segments)
++    """Freeze segments into an immutable snapshot for query reads.
+ 
++    Each segment is copied into sorted unique tuples, so later
++    mutation of the source segments cannot change the snapshot.
 +    """
-+    work = list(loads)
-+    moves = []
-+    if len(work) < 2:
-+        return moves
-+    for _ in range(max_moves):
-+        hi = max(range(len(work)), key=lambda i: work[i])
-+        lo = min(range(len(work)), key=lambda i: work[i])
-+        if work[hi] - work[lo] <= 1:
-+            break
-+        units = max(1, (work[hi] - work[lo]) // 2)
-+        work[hi] -= units
-+        work[lo] += units
-+        moves.append({"source": hi, "target": lo, "units": units})
-+    return moves
- 
- 
- def apply_rebalance(loads, moves):
-+    """Apply planned moves and return the new load list."""
-     work = list(loads)
-     for move in moves:
--        work[move["source"]] -= move["units"]
--        work[move["target"]] += move["units"]
-+        units = move["units"]
-+        if work[move["source"]] < units:
-+            raise ValueError("source shard lacks units to move")
-+        work[move["source"]] -= units
-+        work[move["target"]] += units
-     return work
- 
- 
- def rebalance_documents(shard_docs, moves):
--    return [sorted(ids) for ids in shard_docs]
-+    """Move documents between shards following a unit move plan.
-+
-+    Documents move in ascending doc_id order. The multiset of all
-+    documents is preserved exactly, so search results are stable.
-+    """
-+    work = [sorted(ids) for ids in shard_docs]
-+    for move in moves:
-+        units = move["units"]
-+        source = work[move["source"]]
-+        if len(source) < units:
-+            raise ValueError("source shard lacks documents to move")
-+        moving = source[-units:]
-+        work[move["source"]] = source[:-units]
-+        work[move["target"]] = sorted(work[move["target"]] + moving)
-+    return work
- 
- 
- def estimate_cost(counts):
--    return sum(counts.values())
-+    """Deterministic cost of an operation count mapping."""
-+    total = 0
-+    for name, count in counts.items():
-+        if name not in COST_WEIGHTS:
-+            raise ValueError("unknown cost component: " + name)
-+        if count < 0:
-+            raise ValueError("cost counts must be nonnegative")
-+        total += COST_WEIGHTS[name] * count
-+    return total
- 
- 
- def percentile(values, pct):
-+    """Nearest rank percentile. pct is in the range 0 to 100."""
-     if not values:
-         raise ValueError("percentile needs at least one value")
--    return sum(values) / len(values)
-+    if pct < 0 or pct > 100:
-+        raise ValueError("pct out of range")
-+    ordered = sorted(values)
-+    if pct == 0:
-+        return ordered[0]
-+    rank = math.ceil(pct / 100.0 * len(ordered))
-+    return ordered[min(len(ordered), max(1, rank)) - 1]
- 
- 
- def generate_corpus(seed, n_docs, n_queries):
--    rng = random.Random()
-+    """Seeded synthetic corpus and query replay stream.
-+
-+    Same seed gives byte identical output. Hot terms repeat in the
-+    query stream so cache behavior is exercised deterministically.
-+    """
-+    rng = random.Random(seed)
-     docs = []
-     for i in range(n_docs):
-         words = [rng.choice(VOCAB) for _ in range(rng.randint(4, 14))]
-@@ -250,11 +456,16 @@ def generate_corpus(seed, n_docs, n_queries):
-             "category": CATEGORIES[i % len(CATEGORIES)],
-             "tenant": TENANTS[rng.randrange(len(TENANTS))],
-         })
-+    hot = VOCAB[:6]
-     queries = []
-     for i in range(n_queries):
-+        if i % 3 == 0:
-+            term = hot[rng.randrange(len(hot))]
-+        else:
-+            term = rng.choice(VOCAB)
-         queries.append({
-             "query_id": "q-%05d" % i,
--            "text": rng.choice(VOCAB),
-+            "text": term,
-             "tick": i,
-             "category": None,
-         })
-@@ -262,30 +473,45 @@ def generate_corpus(seed, n_docs, n_queries):
- 
- 
- def replay_queries(index, queries, cache, top_k=10):
-+    """Replay a query stream through cache and index.
-+
-+    Returns per query cost figures from the deterministic model and
-+    the result ids, so capacity verdicts replay exactly.
-+    """
-     rows = []
-     for query in queries:
--        cached = cache.get(query["text"])
-+        key = query["text"]
-+        cached = cache.get(key)
-         if cached is not None:
-             rows.append({
-                 "query_id": query["query_id"],
-                 "doc_ids": list(cached),
--                "cost": 1,
-+                "cost": estimate_cost({"cache_hit": 1}),
-                 "cache": "hit",
-             })
-             continue
--        results = search(index, query["text"], top_k=top_k)
-+        results = search(index, key, top_k=top_k)
-         doc_ids = [row["doc_id"] for row in results]
--        cache.put(query["text"], doc_ids)
-+        cache.put(key, doc_ids)
-+        terms = len(set(tokenize(key)))
-+        cost = estimate_cost({
-+            "cache_miss": 1,
-+            "posting_read": terms * index["num_shards"],
-+            "doc_fetch": len(doc_ids),
-+            "score_doc": len(doc_ids),
-+            "segment_scan": index["num_shards"],
++    frozen = []
++    for segment in segments:
++        frozen.append({
++            str(term): tuple(sorted({str(doc_id) for doc_id in ids}))
++            for term, ids in dict(segment).items()
 +        })
-         rows.append({
-             "query_id": query["query_id"],
-             "doc_ids": doc_ids,
--            "cost": 100,
-+            "cost": cost,
-             "cache": "miss",
-         })
-     return rows
++    return tuple(frozen)
  
+ def query_snapshot(snapshot, term):
+-    """Return the posting list for one term from a snapshot."""
+-    found = []
++    """Return sorted unique doc ids for one term from a snapshot."""
++    found = set()
+     for segment in snapshot:
+-        found.extend(list(dict(segment).get(str(term), ())))
+-    return found
+-
++        found.update(dict(segment).get(str(term), ()))
++    return sorted(found)
  
- def capacity_report(index, replay_rows, cache):
-+    """Summarize cost percentiles, shard loads, and cache behavior."""
-     costs = [row["cost"] for row in replay_rows] or [0]
-     loads = [len(shard["docs"]) for shard in index["shards"]]
-     return {
-@@ -302,4 +528,17 @@ def capacity_report(index, replay_rows, cache):
+ def segment_terms(segments):
+     """Return the sorted terms present across all segments."""
+diff --git a/workspace/sc_sharding.py b/workspace/sc_sharding.py
+index 979700c..d689460 100644
+--- a/workspace/sc_sharding.py
++++ b/workspace/sc_sharding.py
+@@ -8,18 +8,19 @@ the available shards so no single shard carries the whole corpus
+ while its neighbours sit idle.
+ """
  
- 
- def within_budget(report, budgets):
--    return (True, [])
-+    """Check a capacity report against named budgets.
++import zlib
 +
-+    Returns a tuple of a boolean verdict and sorted violation names.
-+    Recognized budgets: cost_p95, load_spread, min_hit_rate.
-+    """
-+    violations = []
-+    if "cost_p95" in budgets and report["cost_p95"] > budgets["cost_p95"]:
-+        violations.append("cost_p95")
-+    if "load_spread" in budgets and report["load_spread"] > budgets["load_spread"]:
-+        violations.append("load_spread")
-+    if "min_hit_rate" in budgets:
-+        if report["cache"]["hit_rate"] < budgets["min_hit_rate"]:
-+            violations.append("min_hit_rate")
-+    return (not violations, sorted(violations))
+ from sc_validation import require_positive_int
+ 
+ 
+ def shard_for(doc_id, num_shards):
+     """Return the shard that owns one document identifier.
+ 
+-    The current placement hashes the identifier text with the
+-    interpreter hash function and reduces it modulo the shard count.
++    Placement uses CRC32 over the identifier bytes, which is stable
++    across processes and spreads identifiers evenly over shards.
+     """
+     count = require_positive_int(num_shards, "num_shards")
+-    return hash(str(doc_id)) % count
+-
++    return zlib.crc32(str(doc_id).encode("utf-8")) % count
+ 
+ def assignment_table(doc_ids, num_shards):
+     """Map each identifier to its owning shard."""
+diff --git a/workspace/sc_text.py b/workspace/sc_text.py
+index 334c349..c4ea2e7 100644
+--- a/workspace/sc_text.py
++++ b/workspace/sc_text.py
+@@ -9,27 +9,24 @@ document because ranking sums the frequency of each distinct query
+ term.
+ """
+ 
++import re
+ from collections import Counter
+ 
++TOKEN_RE = re.compile(r"[a-z0-9]+")
++
+ _EDGE_PUNCTUATION = ".,;:!?()[]{}\"'`"
+ 
+ 
+ def tokenize(text):
+-    """Split text into lowercase tokens in reading order.
++    """Split text into lowercase alphanumeric tokens in order.
+ 
+-    The current pipeline lowercases the input, splits on whitespace,
+-    and trims punctuation from the edges of each piece. Empty and
+-    punctuation only input produces an empty list.
++    Punctuation separates tokens, so hyphenated and dotted words
++    contribute each alphanumeric piece. Empty and punctuation only
++    input produces an empty list.
+     """
+     if not text:
+         return []
+-    tokens = []
+-    for piece in str(text).lower().split():
+-        cleaned = piece.strip(_EDGE_PUNCTUATION)
+-        if cleaned:
+-            tokens.append(cleaned)
+-    return tokens
+-
++    return TOKEN_RE.findall(str(text).lower())
+ 
+ def document_text(doc):
+     """Join the searchable fields of one document into one string."""

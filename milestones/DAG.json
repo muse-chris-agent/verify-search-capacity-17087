@@ -2,12 +2,14 @@
   "milestones": [
     {
       "checkpoint": "checkpoints/m1",
+      "checkpoint_dir": "checkpoints/m1",
       "depends_on": [],
       "id": "M1",
       "title": "Corpus, replay stream, and cost model"
     },
     {
       "checkpoint": "checkpoints/m2",
+      "checkpoint_dir": "checkpoints/m2",
       "depends_on": [
         "M1"
       ],
@@ -16,6 +18,7 @@
     },
     {
       "checkpoint": "checkpoints/m3",
+      "checkpoint_dir": "checkpoints/m3",
       "depends_on": [
         "M2"
       ],
@@ -24,6 +27,7 @@
     },
     {
       "checkpoint": "checkpoints/m4",
+      "checkpoint_dir": "checkpoints/m4",
       "depends_on": [
         "M2",
         "M3"

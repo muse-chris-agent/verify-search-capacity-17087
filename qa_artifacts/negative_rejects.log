@@ -1,6 +1,6 @@
-cache_fix_only_partial: REJECTED, 5 failing tests, first: test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)
-silent_rerank_degradation: REJECTED, 2 failing tests, first: test_rerank_all_features_missing_uses_base_score (test_search_capacity.TestRerank.test_rerank_all_features_missing_uses_base_score)
-admit_all_cache: REJECTED, 1 failing tests, first: test_hot_keys_survive_one_hit_burst (test_search_capacity.TestAdmissionCache.test_hot_keys_survive_one_hit_burst)
-quota_underallocation: REJECTED, 4 failing tests, first: test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)
-ranking_ignores_score: REJECTED, 5 failing tests, first: test_delete_removes_from_search (test_search_capacity.TestIndexAndSearch.test_delete_removes_from_search)
-negative controls rejected: 5/5
+single_shard_only: REJECTED, 3 failing tests, first: test_documents_spread_across_shards (test_search_capacity.TestIndexAndSearch.test_documents_spread_across_shards)
+plain_lru_cache: REJECTED, 1 failing tests, first: test_hot_keys_survive_one_hit_burst (test_search_capacity.TestAdmissionCache.test_hot_keys_survive_one_hit_burst)
+equal_quotas_only: REJECTED, 5 failing tests, first: test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)
+silent_rerank: REJECTED, 2 failing tests, first: test_rerank_all_features_missing_uses_base_score (test_search_capacity.TestRerank.test_rerank_all_features_missing_uses_base_score)
+no_rebalance_moves: REJECTED, 3 failing tests, first: test_seeded_end_to_end_invariants (test_search_capacity.TestCorpusReplayCapacity.test_seeded_end_to_end_invariants)
+flat_cost_model: REJECTED, 2 failing tests, first: test_estimate_cost_uses_fixed_weights (test_search_capacity.TestCostModel.test_estimate_cost_uses_fixed_weights)

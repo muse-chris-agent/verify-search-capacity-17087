@@ -1,101 +1,155 @@
 {
-  "copyleft_dependencies": [],
-  "import_sites": {
-    "ast": [
-      "qa_artifacts/spdx_scan.py"
-    ],
-    "collections": [
-      "workspace/searchcap.py"
-    ],
-    "datetime": [
-      "qa_artifacts/run_model_trial.py"
-    ],
-    "importlib": [
-      "qa_artifacts/run_milestones.py",
-      "qa_artifacts/run_mutants.py",
-      "qa_artifacts/run_negative_controls.py"
-    ],
-    "json": [
-      "qa_artifacts/run_milestones.py",
-      "qa_artifacts/run_model_trial.py",
-      "qa_artifacts/run_mutants.py",
-      "qa_artifacts/spdx_scan.py"
-    ],
-    "os": [
-      "qa_artifacts/run_milestones.py",
-      "qa_artifacts/run_model_trial.py",
-      "qa_artifacts/run_mutants.py",
-      "qa_artifacts/run_negative_controls.py",
-      "qa_artifacts/spdx_scan.py",
-      "solution/apply_patch.py",
-      "tests/test_anti_cheat.py",
-      "tests/test_search_capacity.py"
-    ],
-    "random": [
-      "workspace/searchcap.py"
-    ],
-    "re": [
-      "solution/apply_patch.py",
-      "tests/test_anti_cheat.py",
-      "workspace/searchcap.py"
-    ],
-    "searchcap": [
-      "tests/test_search_capacity.py"
-    ],
-    "shutil": [
-      "qa_artifacts/run_milestones.py",
-      "qa_artifacts/run_model_trial.py",
-      "qa_artifacts/run_mutants.py",
-      "qa_artifacts/run_negative_controls.py"
-    ],
-    "subprocess": [
-      "qa_artifacts/run_model_trial.py",
-      "qa_artifacts/run_mutants.py",
-      "qa_artifacts/run_negative_controls.py"
-    ],
-    "sys": [
-      "qa_artifacts/run_milestones.py",
-      "qa_artifacts/run_model_trial.py",
-      "qa_artifacts/run_mutants.py",
-      "qa_artifacts/run_negative_controls.py",
-      "qa_artifacts/spdx_scan.py",
-      "solution/apply_patch.py",
-      "tests/test_search_capacity.py"
-    ],
-    "tempfile": [
-      "qa_artifacts/run_milestones.py",
-      "qa_artifacts/run_model_trial.py",
-      "qa_artifacts/run_mutants.py",
-      "qa_artifacts/run_negative_controls.py"
-    ],
-    "time": [
-      "qa_artifacts/run_model_trial.py",
-      "qa_artifacts/run_mutants.py"
-    ],
-    "unittest": [
-      "tests/test_anti_cheat.py",
-      "tests/test_search_capacity.py"
-    ]
-  },
-  "license": "MIT",
-  "problems": [],
-  "stdlib_modules": [
+  "version": "v3.0.0",
+  "python": "3.12",
+  "runtime_dependencies": [
+    {
+      "name": "asn1crypto",
+      "version": "1.5.1"
+    },
+    {
+      "name": "pg8000",
+      "version": "1.31.2"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0"
+    },
+    {
+      "name": "redis",
+      "version": "5.2.1"
+    },
+    {
+      "name": "scramp",
+      "version": "1.5.0"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6"
+    }
+  ],
+  "imports_found": [
+    "argparse",
     "ast",
     "collections",
-    "datetime",
+    "contextlib",
+    "decimal",
+    "hashlib",
+    "http",
     "importlib",
     "json",
     "os",
+    "pathlib",
+    "pg8000",
     "random",
     "re",
+    "redis",
+    "sc_admission",
+    "sc_api",
+    "sc_config",
+    "sc_constants",
+    "sc_corpus",
+    "sc_cost",
+    "sc_db",
+    "sc_diagnostics",
+    "sc_hotcache",
+    "sc_index",
+    "sc_persistence",
+    "sc_quota",
+    "sc_rebalance",
+    "sc_replay",
+    "sc_report",
+    "sc_rerank",
+    "sc_segments",
+    "sc_sharding",
+    "sc_text",
+    "sc_validation",
     "searchcap",
     "shutil",
     "subprocess",
     "sys",
     "tempfile",
+    "threading",
     "time",
-    "unittest"
+    "unittest",
+    "urllib",
+    "uuid"
   ],
-  "third_party_dependencies": [],
-  "verdict": "pass"
+  "third_party_imports": [
+    "pg8000",
+    "redis"
+  ],
+  "dependencies": [
+    {
+      "name": "this task code and fixtures",
+      "version": "v3.0.0",
+      "spdx": "MIT",
+      "kind": "task"
+    },
+    {
+      "name": "Python standard library",
+      "version": "3.12",
+      "spdx": "PSF-2.0",
+      "kind": "runtime"
+    },
+    {
+      "name": "pg8000",
+      "version": "1.31.2",
+      "spdx": "BSD-3-Clause",
+      "kind": "direct"
+    },
+    {
+      "name": "redis",
+      "version": "5.2.1",
+      "spdx": "MIT",
+      "kind": "direct"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0",
+      "spdx": "BSD-3-Clause",
+      "kind": "transitive"
+    },
+    {
+      "name": "scramp",
+      "version": "1.5.0",
+      "spdx": "MIT-0",
+      "kind": "transitive"
+    },
+    {
+      "name": "asn1crypto",
+      "version": "1.5.1",
+      "spdx": "MIT",
+      "kind": "transitive"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6",
+      "spdx": "Apache-2.0",
+      "kind": "transitive"
+    },
+    {
+      "name": "python:3.12.7-slim-bookworm (container base)",
+      "version": "3.12.7",
+      "spdx": "PSF-2.0",
+      "kind": "image"
+    },
+    {
+      "name": "postgres:16.4-alpine (compose database)",
+      "version": "16.4",
+      "spdx": "PostgreSQL",
+      "kind": "image"
+    },
+    {
+      "name": "redis:7.2-alpine (compose cache)",
+      "version": "7.2",
+      "spdx": "BSD-3-Clause",
+      "kind": "image"
+    }
+  ],
+  "banned_license_dependencies": [],
+  "image_pins": [
+    "python:3.12.7-slim-bookworm",
+    "postgres:16.4-alpine",
+    "redis:7.2-alpine"
+  ]
 }

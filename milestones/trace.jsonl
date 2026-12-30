@@ -1,4 +1,0 @@
-{"input_tokens": 4200, "milestone_id": "M1", "note": "token counts estimated from instruction and artifact character counts", "output_tokens": 2600, "timestamp": "2026-12-29T06:12:20Z", "wait_ms": 0}
-{"input_tokens": 5100, "milestone_id": "M2", "note": "token counts estimated from instruction and artifact character counts", "output_tokens": 3400, "timestamp": "2026-12-29T06:22:20Z", "wait_ms": 0}
-{"input_tokens": 5600, "milestone_id": "M3", "note": "token counts estimated from instruction and artifact character counts", "output_tokens": 3900, "timestamp": "2026-12-29T06:32:20Z", "wait_ms": 0}
-{"input_tokens": 4800, "milestone_id": "M4", "note": "token counts estimated from instruction and artifact character counts", "output_tokens": 3100, "timestamp": "2026-12-29T06:42:20Z", "wait_ms": 0}

@@ -1,26 +1,31 @@
 #!/usr/bin/env bash
 # Full offline verification for the search capacity task.
 # Local path: bash qa_artifacts/verify_all.sh
-# Container path: docker compose build, then docker compose run verifier
-# The script stages isolated copies under a temp directory and never
-# modifies the repository, so checksums stay valid after a run.
-# Patches are applied by solution/apply_patch.py (pure Python), so
-# no external patch or git binary is needed in python:3.12-slim.
+# Live path: docker compose run --rm verify
+# The script stages isolated copies under a temp directory and
+# never modifies the repository, so checksums stay valid after a
+# run. Patches are applied by solution/apply_patch.py in pure
+# Python, so no external patch or git binary is needed. Live
+# infrastructure variables are unset for the staged offline runs,
+# which makes the live integration suite skip there. The compose
+# verify service is where that suite runs for real.
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 FAILURES=0
+export PYTHONDONTWRITEBYTECODE=1
+unset PGHOST REDIS_HOST REQUIRE_LIVE_INFRA API_BASE_URL APP_DIR
 
 stage() {
   # stage <name> <patch-or-empty>
   mkdir -p "$TMP/$1"
-  cp -r workspace tests solution "$TMP/$1/"
-  cp docker-compose.yml "$TMP/$1/"
+  cp -r workspace tests solution fixtures db checkpoints "$TMP/$1/"
+  cp docker-compose.yml Dockerfile requirements.lock instruction.md "$TMP/$1/"
   find "$TMP/$1" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null
   if [ -n "$2" ]; then
-    (cd "$TMP/$1" && python3 solution/apply_patch.py "solution/$2") || return 1
+    (cd "$TMP/$1" && python3 -B solution/apply_patch.py "solution/$2") || return 1
   fi
 }
 
@@ -31,7 +36,7 @@ run_case() {
     FAILURES=$((FAILURES + 1))
     return
   fi
-  (cd "$TMP/$1" && python3 -m unittest discover -s tests) > "$TMP/$1.log" 2>&1
+  (cd "$TMP/$1" && python3 -B -m unittest discover -s tests) > "$TMP/$1.log" 2>&1
   code=$?
   summary="$(grep -E '^(Ran|OK|FAILED)' "$TMP/$1.log" | tr '\n' ' ')"
   if [ "$3" = "pass" ] && [ "$code" -eq 0 ]; then
@@ -49,22 +54,22 @@ run_case oracle_verified reference.patch pass
 run_case alt_verified alt_impl.patch pass
 
 echo "negative controls:"
-python3 qa_artifacts/run_negative_controls.py || FAILURES=$((FAILURES + 1))
+python3 -B qa_artifacts/run_negative_controls.py || FAILURES=$((FAILURES + 1))
 
 echo "mutation testing:"
-python3 qa_artifacts/run_mutants.py || FAILURES=$((FAILURES + 1))
+python3 -B qa_artifacts/run_mutants.py --out-dir "$TMP/mutants" || FAILURES=$((FAILURES + 1))
 
 echo "milestones and checkpoints:"
-python3 qa_artifacts/run_milestones.py || FAILURES=$((FAILURES + 1))
+python3 -B qa_artifacts/run_milestones.py --out-dir "$TMP/milestones" || FAILURES=$((FAILURES + 1))
 
 echo "spdx scan:"
-python3 qa_artifacts/spdx_scan.py || FAILURES=$((FAILURES + 1))
+python3 -B qa_artifacts/spdx_scan.py --out-dir "$TMP/spdx" || FAILURES=$((FAILURES + 1))
 
-echo "model trial artifacts:"
-if [ -s qa_artifacts/model_trial_log.jsonl ] && [ -s qa_artifacts/model_trial_report.md ] && [ -s qa_artifacts/anti_cheat_audit.md ]; then
-  echo "trial log, trial report, and anti cheat audit present"
+echo "fabricated trial artifacts must be absent:"
+if [ ! -e qa_artifacts/run_model_trial.py ] && [ ! -e qa_artifacts/model_trial_log.jsonl ] && [ ! -e qa_artifacts/model_trial_report.md ] && [ ! -e milestones/trace.jsonl ]; then
+  echo "no fabricated trial or trace artifacts present"
 else
-  echo "trial artifacts missing"
+  echo "fabricated trial artifacts still present"
   FAILURES=$((FAILURES + 1))
 fi
 

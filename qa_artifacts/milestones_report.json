@@ -1,126 +1,262 @@
 {
+  "alt_probes": {
+    "alt_load_spread": 0,
+    "alt_total_docs": 400,
+    "quota_total": 100,
+    "rebalance_spread_after": 0
+  },
   "checkpoints": {
     "m1": {
       "actual": {
-        "cost_doc_fetch_2": 22,
-        "cost_p50": 253,
-        "cost_p95": 253,
+        "cost_max": 176,
+        "cost_p50": 1,
+        "cost_p95": 176,
+        "cost_probe": 35,
         "docs": 120,
+        "hit_rate": 0.6,
         "percentile_95_of_1_to_100": 95,
         "queries": 40,
         "seed": 7,
+        "tokenize_probe": [
+          "alpha",
+          "beta",
+          "9",
+          "cedar"
+        ],
         "total_docs": 120
       },
       "expected": {
-        "cost_doc_fetch_2": 22,
-        "cost_p50": 253,
-        "cost_p95": 253,
+        "cost_max": 176,
+        "cost_p50": 1,
+        "cost_p95": 176,
+        "cost_probe": 35,
         "docs": 120,
+        "hit_rate": 0.6,
         "percentile_95_of_1_to_100": 95,
         "queries": 40,
         "seed": 7,
+        "tokenize_probe": [
+          "alpha",
+          "beta",
+          "9",
+          "cedar"
+        ],
         "total_docs": 120
       },
       "match": true
     },
     "m2": {
       "actual": {
+        "load_spread": 0,
         "merged_alpha": [
           "d01",
           "d03"
         ],
-        "merged_bravo": [
-          "d04"
+        "merged_terms": [
+          "alpha",
+          "bravo",
+          "cedar"
+        ],
+        "seed": 11,
+        "shard_loads": [
+          100,
+          100,
+          100,
+          100
         ],
         "snapshot_alpha": [
           "d01",
           "d02",
           "d03"
-        ]
+        ],
+        "top_doc_ids": [
+          "doc-00146",
+          "doc-00266",
+          "doc-00277",
+          "doc-00395",
+          "doc-00006"
+        ],
+        "top_scores": [
+          3,
+          3,
+          3,
+          3,
+          2
+        ],
+        "total_docs": 400
       },
       "expected": {
+        "load_spread": 0,
         "merged_alpha": [
           "d01",
           "d03"
         ],
-        "merged_bravo": [
-          "d04"
+        "merged_terms": [
+          "alpha",
+          "bravo",
+          "cedar"
+        ],
+        "seed": 11,
+        "shard_loads": [
+          100,
+          100,
+          100,
+          100
         ],
         "snapshot_alpha": [
           "d01",
           "d02",
           "d03"
-        ]
+        ],
+        "top_doc_ids": [
+          "doc-00146",
+          "doc-00266",
+          "doc-00277",
+          "doc-00395",
+          "doc-00006"
+        ],
+        "top_scores": [
+          3,
+          3,
+          3,
+          3,
+          2
+        ],
+        "total_docs": 400
       },
       "match": true
     },
     "m3": {
       "actual": {
-        "cache_size": 6,
-        "hot_resident": 6,
-        "quota_sum": 100,
+        "cache_capacity": 8,
+        "cache_size": 8,
+        "hot_survivors": 6,
+        "quota_total": 100,
         "quotas": {
-          "graph": 9,
-          "text": 68,
-          "vector": 23
+          "graph": 17,
+          "text": 50,
+          "vector": 33
         },
-        "rerank_degraded": true,
-        "rerank_score": 0.707107,
-        "rerank_trace": [
-          "missing_feature:freshness",
-          "missing_feature:personal"
+        "rerank_degraded": [
+          false,
+          true,
+          true
+        ],
+        "rerank_order": [
+          "d1",
+          "d2",
+          "d3"
+        ],
+        "rerank_scores": [
+          1.0,
+          0.5,
+          0.42
+        ],
+        "rerank_trace_sizes": [
+          0,
+          2,
+          3
         ]
       },
       "expected": {
-        "cache_size": 6,
-        "hot_resident": 6,
-        "quota_sum": 100,
+        "cache_capacity": 8,
+        "cache_size": 8,
+        "hot_survivors": 6,
+        "quota_total": 100,
         "quotas": {
-          "graph": 9,
-          "text": 68,
-          "vector": 23
+          "graph": 17,
+          "text": 50,
+          "vector": 33
         },
-        "rerank_degraded": true,
-        "rerank_score": 0.707107,
-        "rerank_trace": [
-          "missing_feature:freshness",
-          "missing_feature:personal"
+        "rerank_degraded": [
+          false,
+          true,
+          true
+        ],
+        "rerank_order": [
+          "d1",
+          "d2",
+          "d3"
+        ],
+        "rerank_scores": [
+          1.0,
+          0.5,
+          0.42
+        ],
+        "rerank_trace_sizes": [
+          0,
+          2,
+          3
         ]
       },
       "match": true
     },
     "m4": {
       "actual": {
+        "budget_ok": false,
+        "budget_violations": [
+          "cost_p95",
+          "load_spread",
+          "min_hit_rate"
+        ],
+        "doc_loads_after": [
+          7,
+          7,
+          6,
+          6
+        ],
+        "doc_multiset_preserved": true,
+        "loads": [
+          120,
+          20,
+          25,
+          15
+        ],
         "loads_after": [
           45,
           45,
           45,
           45
         ],
-        "loads_before": [
-          120,
-          20,
-          25,
-          15
-        ],
+        "move_count": 3,
+        "report_load_spread": 0,
+        "report_total_docs": 300,
         "spread_after": 0,
+        "units_moved": 75,
         "variance_after": 0.0,
         "variance_before": 1887.5
       },
       "expected": {
+        "budget_ok": false,
+        "budget_violations": [
+          "cost_p95",
+          "load_spread",
+          "min_hit_rate"
+        ],
+        "doc_loads_after": [
+          7,
+          7,
+          6,
+          6
+        ],
+        "doc_multiset_preserved": true,
+        "loads": [
+          120,
+          20,
+          25,
+          15
+        ],
         "loads_after": [
           45,
           45,
           45,
           45
         ],
-        "loads_before": [
-          120,
-          20,
-          25,
-          15
-        ],
+        "move_count": 3,
+        "report_load_spread": 0,
+        "report_total_docs": 300,
         "spread_after": 0,
+        "units_moved": 75,
         "variance_after": 0.0,
         "variance_before": 1887.5
       },
@@ -135,6 +271,5 @@
     "M4"
   ],
   "problems": [],
-  "trace_rows": 4,
   "verdict": "pass"
 }

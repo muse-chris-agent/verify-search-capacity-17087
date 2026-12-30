@@ -1,17 +1,42 @@
 {
   "expected": {
+    "load_spread": 0,
     "merged_alpha": [
       "d01",
       "d03"
     ],
-    "merged_bravo": [
-      "d04"
+    "merged_terms": [
+      "alpha",
+      "bravo",
+      "cedar"
+    ],
+    "seed": 11,
+    "shard_loads": [
+      100,
+      100,
+      100,
+      100
     ],
     "snapshot_alpha": [
       "d01",
       "d02",
       "d03"
-    ]
+    ],
+    "top_doc_ids": [
+      "doc-00146",
+      "doc-00266",
+      "doc-00277",
+      "doc-00395",
+      "doc-00006"
+    ],
+    "top_scores": [
+      3,
+      3,
+      3,
+      3,
+      2
+    ],
+    "total_docs": 400
   },
   "milestone": "m2",
   "title": "Sharded index and segment merge snapshots"

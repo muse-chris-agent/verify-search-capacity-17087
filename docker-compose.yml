@@ -1,22 +1,112 @@
 services:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: searchcap
+      POSTGRES_USER: searchcap
+      POSTGRES_PASSWORD: searchcap-local
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - tasknet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U searchcap -d searchcap"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  cache:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks:
+      - tasknet
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  api:
+    build: .
+    command: ["python3", "-B", "searchcap.py", "serve", "--host", "0.0.0.0", "--port", "8080"]
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: searchcap
+      PGUSER: searchcap
+      PGPASSWORD: searchcap-local
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+      API_HOST: 0.0.0.0
+      API_PORT: "8080"
+      REQUIRE_LIVE_INFRA: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./workspace:/app
+      - ./db/init:/app/db/init:ro
+      - ./fixtures:/app/fixtures:ro
+      - ./instruction.md:/app/instruction.md:ro
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).read()"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    networks:
+      - tasknet
   solve:
     build: .
+    command: ["sleep", "infinity"]
     network_mode: none
     cpus: 2
     mem_limit: 4g
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
     volumes:
       - ./workspace:/app
-  verifier:
-    image: python:3.12-slim
-    network_mode: none
-    working_dir: /task
+  verify:
+    build: .
+    command: ["sh", "-c", "python3 -B searchcap.py stack-check --persist; exec python3 -B -m unittest discover -s tests -v"]
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: searchcap
+      PGUSER: searchcap
+      PGPASSWORD: searchcap-local
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+      API_BASE_URL: http://api:8080
+      REQUIRE_LIVE_INFRA: "1"
+      APP_DIR: /app
+      FIXTURES_DIR: /app/fixtures
+      DB_INIT_DIR: /app/db/init
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
     volumes:
-      - ./workspace:/task/workspace:ro
-      - ./tests:/task/tests:ro
-      - ./solution:/task/solution:ro
-      - ./qa_artifacts:/task/qa_artifacts
-      - ./milestones:/task/milestones:ro
-      - ./checkpoints:/task/checkpoints:ro
-      - ./docker-compose.yml:/task/docker-compose.yml:ro
-      - ./instruction.md:/task/instruction.md:ro
-    command: ["bash", "qa_artifacts/verify_all.sh"]
+      - ./workspace:/app
+      - ./tests:/app/tests:ro
+      - ./db/init:/app/db/init:ro
+      - ./fixtures:/app/fixtures:ro
+      - ./instruction.md:/app/instruction.md:ro
+    networks:
+      - tasknet
+networks:
+  tasknet:
+    driver: bridge
+    internal: true
+volumes:
+  db_data:

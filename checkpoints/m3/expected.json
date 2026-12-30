@@ -1,18 +1,33 @@
 {
   "expected": {
-    "cache_size": 6,
-    "hot_resident": 6,
-    "quota_sum": 100,
+    "cache_capacity": 8,
+    "cache_size": 8,
+    "hot_survivors": 6,
+    "quota_total": 100,
     "quotas": {
-      "graph": 9,
-      "text": 68,
-      "vector": 23
+      "graph": 17,
+      "text": 50,
+      "vector": 33
     },
-    "rerank_degraded": true,
-    "rerank_score": 0.707107,
-    "rerank_trace": [
-      "missing_feature:freshness",
-      "missing_feature:personal"
+    "rerank_degraded": [
+      false,
+      true,
+      true
+    ],
+    "rerank_order": [
+      "d1",
+      "d2",
+      "d3"
+    ],
+    "rerank_scores": [
+      1.0,
+      0.5,
+      0.42
+    ],
+    "rerank_trace_sizes": [
+      0,
+      2,
+      3
     ]
   },
   "milestone": "m3",
