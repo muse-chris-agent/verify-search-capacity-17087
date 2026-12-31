@@ -1,0 +1,62 @@
+# Live Docker Verification Proof (#17087 V3.0.0)
+
+- Static AST Reachability: {'pkg': 'workspace', 'entries': ['searchcap'], 'total_modules': 21, 'reachable_count': 21, 'orphans': []}
+- Exact Duplicate Code/SQL Files: 0
+- Compose Services: ['db', 'cache', 'api', 'solve', 'verify'] (valid=True, drivers_match=True)
+- Patch Divergence (`reference.patch` vs `alt_impl.patch`): SequenceMatcher = 0.012
+- Solve Container Isolation: True
+
+## NOP (Untouched Starter)
+- runner: live_docker_compose
+- verify_rc: 1
+- tail:
+----------------------
+Traceback (most recent call last):
+  File "/verify_tests/test_service_modules.py", line 93, in test_search_run_record_meets_contract
+    self.assertLessEqual(record["load_spread"], 60)
+AssertionError: 300 not less than or equal to 60
+
+----------------------------------------------------------------------
+Ran 67 tests in 3.250s
+
+FAILED (failures=35, skipped=2)
+--- STDOUT ---
+4, "occupied": [0, 1, 2, 3], "sample_assignment": {"doc-00000": 2, "doc-00001": 0, "doc-00002": 2, "doc-00003": 1}, "spread": 6}, "text": {"average_length": 9.025, "documents": 40, "most_common": [{"count": 22, "term": "lagoon"}, {"count": 13, "term": "juniper"}, {"count": 13, "term": "ridge"}, {"count": 12, "term": "drift"}, {"count": 12, "term": "ember"}], "sample_tokens": ["alpha", "cedar", "harbor"], "total_tokens": 361, "vocabulary_size": 40}, "validation": {"bounded_check": 2, "doc_fields": ["doc_id", "title", "body", "category", "tenant"], "positive_check": 3, "sample_run_params": {"n_docs": 10, "n_queries": 5, "num_shards": 4, "seed": 7}}}, "report": {"cache": {"admissions": 81, "capacity": 16, "evictions": 65, "hit_rate": 0.325, "hits": 39, "misses": 81, "rejected": 0, "size": 16}, "cost_max": 100, "cost_p50": 67.825, "cost_p95": 67.825, "load_spread": 300, "load_variance": 112.5, "queries": 120, "shard_loads": [300, 0, 0, 0], "total_docs": 300}, "seed": 17087, "status": "ok"}
+
+## Oracle Reference Solution
+- runner: live_docker_compose
+- verify_rc: 0
+- live_pg_proof:
+4
+378
+- live_redis_proof:
+4
+total_commands_processed:151
+keyspace_hits:18
+keyspace_misses:9
+- tail:
+ape) ... ok
+test_stack_check_exercises_every_module (test_service_modules.TestServiceModules.test_stack_check_exercises_every_module) ... ok
+test_unconfigured_adapters_report_plainly (test_service_modules.TestServiceModules.test_unconfigured_adapters_report_plainly) ... ok
+
+----------------------------------------------------------------------
+Ran 67 tests in 5.559s
+
+OK (skipped=2)
+--- STDOUT ---
+ "occupied": [0, 1, 2, 3], "sample_assignment": {"doc-00000": 1, "doc-00001": 3, "doc-00002": 1, "doc-00003": 3}, "spread": 2}, "text": {"average_length": 9.175, "documents": 40, "most_common": [{"count": 29, "term": "quartz"}, {"count": 28, "term": "ember"}, {"count": 25, "term": "kepler"}, {"count": 23, "term": "solar"}, {"count": 22, "term": "alpha"}], "sample_tokens": ["alpha", "cedar", "harbor"], "total_tokens": 367, "vocabulary_size": 40}, "validation": {"bounded_check": 2, "doc_fields": ["doc_id", "title", "body", "category", "tenant"], "positive_check": 3, "sample_run_params": {"n_docs": 10, "n_queries": 5, "num_shards": 4, "seed": 7}}}, "report": {"cache": {"admissions": 18, "capacity": 16, "evictions": 2, "hit_rate": 0.7333333333333333, "hits": 88, "misses": 32, "rejected": 14, "size": 16}, "cost_max": 176, "cost_p50": 1, "cost_p95": 176, "load_spread": 0, "load_variance": 0.0, "queries": 120, "shard_loads": [75, 75, 75, 75], "total_docs": 300}, "seed": 17087, "status": "ok"}
+
+## Alternative Independent Solution
+- runner: live_docker_compose
+- verify_rc: 0
+- tail:
+ape) ... ok
+test_stack_check_exercises_every_module (test_service_modules.TestServiceModules.test_stack_check_exercises_every_module) ... ok
+test_unconfigured_adapters_report_plainly (test_service_modules.TestServiceModules.test_unconfigured_adapters_report_plainly) ... ok
+
+----------------------------------------------------------------------
+Ran 67 tests in 4.248s
+
+OK (skipped=2)
+--- STDOUT ---
+occupied": [0, 1, 2, 3], "sample_assignment": {"doc-00000": 0, "doc-00001": 3, "doc-00002": 0, "doc-00003": 2}, "spread": 5}, "text": {"average_length": 10.125, "documents": 40, "most_common": [{"count": 26, "term": "quartz"}, {"count": 22, "term": "kepler"}, {"count": 21, "term": "alpha"}, {"count": 21, "term": "harbor"}, {"count": 21, "term": "lumen"}], "sample_tokens": ["alpha", "cedar", "harbor"], "total_tokens": 405, "vocabulary_size": 40}, "validation": {"bounded_check": 2, "doc_fields": ["doc_id", "title", "body", "category", "tenant"], "positive_check": 3, "sample_run_params": {"n_docs": 10, "n_queries": 5, "num_shards": 4, "seed": 7}}}, "report": {"cache": {"admissions": 49, "capacity": 16, "evictions": 36, "hit_rate": 0.5916666666666667, "hits": 71, "misses": 49, "rejected": 0, "size": 13}, "cost_max": 176, "cost_p50": 1, "cost_p95": 176, "load_spread": 0, "load_variance": 0.0, "queries": 120, "shard_loads": [75, 75, 75, 75], "total_docs": 300}, "seed": 17087, "status": "ok"}

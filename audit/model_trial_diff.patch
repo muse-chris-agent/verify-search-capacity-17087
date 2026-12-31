@@ -1,0 +1,380 @@
+diff --git a/workspace/sc_corpus.py b/workspace/sc_corpus.py
+index b32ec37..96c5245 100644
+--- a/workspace/sc_corpus.py
++++ b/workspace/sc_corpus.py
+@@ -13,19 +13,13 @@ from sc_constants import CATEGORIES, HOT_TERMS, TENANTS, VOCAB
+ from sc_text import most_common_terms, vocabulary_of
+ from sc_validation import require_non_negative_int
+ 
+-_STREAM_SEED = 1234
+-
+ 
+ def generate_corpus(seed, n_docs, n_queries):
+-    """Generate a synthetic corpus and query stream.
+-
+-    The current stream draws from a fixed internal sequence and
+-    records the requested seed on the result. Query text is a single
+-    vocabulary word chosen evenly across the vocabulary.
+-    """
++    """Generate reproducible documents and a hot-term-biased query stream."""
+     doc_count = require_non_negative_int(n_docs, "n_docs")
+     query_count = require_non_negative_int(n_queries, "n_queries")
+-    rng = random.Random(_STREAM_SEED)
++    seed = int(seed)
++    rng = random.Random(seed)
+     docs = []
+     for position in range(doc_count):
+         words = [rng.choice(VOCAB) for _ in range(rng.randint(4, 14))]
+@@ -38,13 +32,14 @@ def generate_corpus(seed, n_docs, n_queries):
+         })
+     queries = []
+     for position in range(query_count):
++        vocabulary = HOT_TERMS if rng.random() < 0.8 else VOCAB
+         queries.append({
+             "query_id": "q-%05d" % position,
+-            "text": rng.choice(VOCAB),
++            "text": rng.choice(vocabulary),
+             "tick": position,
+             "category": None,
+         })
+-    return {"seed": int(seed), "docs": docs, "queries": queries}
++    return {"seed": seed, "docs": docs, "queries": queries}
+ 
+ 
+ def corpus_categories(docs):
+diff --git a/workspace/sc_index.py b/workspace/sc_index.py
+index bbc6436..ab9677c 100644
+--- a/workspace/sc_index.py
++++ b/workspace/sc_index.py
+@@ -1,14 +1,7 @@
+ # SPDX-License-Identifier: MIT
+-"""Inverted index construction and ranked search.
+-
+-The index groups documents into shards. Each shard keeps the stored
+-document fields, a posting map from term to document ids, the
+-segments those postings came from, and a tombstone set for deletes.
+-Search reads across shards, applies category and tenant filters, and
+-returns ranked rows carrying the document id, its score, the owning
+-shard, and the stored category and tenant labels.
+-"""
++"""Sharded inverted index construction, mutation, and ranked search."""
+ 
++from sc_sharding import shard_for
+ from sc_text import distinct_query_terms, term_counter
+ from sc_validation import require_positive_int, validate_document
+ 
+@@ -26,76 +19,111 @@ def _empty_shard(shard_id):
+ 
+ def _record_document(shard, doc):
+     doc_id = str(doc["doc_id"])
+-    shard["docs"][doc_id] = dict(doc)
+     counts = term_counter(doc)
++    shard["docs"][doc_id] = dict(doc)
+     shard["term_freq"][doc_id] = dict(counts)
++    shard["tombstones"].discard(doc_id)
+     for term in counts:
+-        ids = shard["postings"].setdefault(term, [])
+-        if doc_id not in ids:
+-            ids.append(doc_id)
++        shard["postings"].setdefault(term, []).append(doc_id)
+ 
+ 
+-def build_index(docs, num_shards=4):
+-    """Build an index over a document collection.
++def _refresh_segments(shard):
++    """Publish a fresh segment without mutating previous segments."""
++    postings = shard["postings"]
++    for ids in postings.values():
++        ids.sort()
++    shard["segments"] = [
++        {term: list(ids) for term, ids in postings.items()}
++    ] if postings else []
++
++
++def _remove_document(index, doc_id):
++    """Remove stored fields, frequencies, and postings for an identifier."""
++    target = str(doc_id)
++    for shard in index["shards"]:
++        if target not in shard["docs"]:
++            continue
++        del shard["docs"][target]
++        frequencies = shard["term_freq"].pop(target, {})
++        for term in frequencies:
++            ids = shard["postings"].get(term, [])
++            remaining = [item for item in ids if item != target]
++            if remaining:
++                shard["postings"][term] = remaining
++            else:
++                shard["postings"].pop(term, None)
++        _refresh_segments(shard)
++
+ 
+-    The current placement gathers documents into the first shard so
+-    scans stay simple, and a repeated identifier overwrites the
+-    stored document while its earlier postings remain recorded.
+-    """
++def build_index(docs, num_shards=4):
++    """Index the last version of every document on its owning shard."""
+     count = require_positive_int(num_shards, "num_shards")
+     shards = [_empty_shard(sid) for sid in range(count)]
++    latest = {}
+     for doc in docs:
+         validate_document(doc)
+-        _record_document(shards[0], doc)
++        latest[str(doc["doc_id"])] = dict(doc)
++    for doc_id, doc in latest.items():
++        _record_document(shards[shard_for(doc_id, count)], doc)
+     for shard in shards:
+-        if shard["postings"]:
+-            shard["segments"] = [
+-                {term: list(ids)
+-                 for term, ids in shard["postings"].items()}
+-            ]
++        _refresh_segments(shard)
+     return {"num_shards": count, "shards": shards}
+ 
+ 
+ def upsert_doc(index, doc):
+-    """Insert or replace one document in the index."""
++    """Insert or replace a document and remove its obsolete terms."""
+     validate_document(doc)
+-    _record_document(index["shards"][0], doc)
++    doc_id = str(doc["doc_id"])
++    owner = shard_for(doc_id, index["num_shards"])
++    _remove_document(index, doc_id)
++    shard = index["shards"][owner]
++    _record_document(shard, doc)
++    _refresh_segments(shard)
+     return index
+ 
+ 
+ def delete_doc(index, doc_id):
+-    """Remove one document from the stored fields of every shard."""
+-    target = str(doc_id)
+-    for shard in index["shards"]:
+-        shard["docs"].pop(target, None)
+-        shard["tombstones"].add(target)
++    """Remove a document and record a tombstone on its owning shard."""
++    doc_id = str(doc_id)
++    _remove_document(index, doc_id)
++    owner = shard_for(doc_id, index["num_shards"])
++    index["shards"][owner]["tombstones"].add(doc_id)
+     return index
+ 
+ 
+ def search(index, query, top_k=10, category=None, tenant=None):
+-    """Search the index for documents matching the query terms.
+-
+-    The current ranking gives every matching document the same score
+-    and returns matches in stored order. Category and tenant labels
+-    ride along on each row for the caller to inspect.
+-    """
++    """Rank matching documents by distinct-query-term frequency."""
+     terms = set(distinct_query_terms(query))
+     if not terms or int(top_k) < 1:
+         return []
+     results = []
+     for shard in index["shards"]:
+-        for doc_id, doc in shard["docs"].items():
++        candidates = set()
++        for term in terms:
++            candidates.update(shard["postings"].get(term, ()))
++        candidates.difference_update(shard["tombstones"])
++        for doc_id in candidates:
++            doc = shard["docs"].get(doc_id)
++            if doc is None:
++                continue
++            if category is not None and doc.get("category") != category:
++                continue
++            if tenant is not None and doc.get("tenant") != tenant:
++                continue
+             frequencies = shard["term_freq"].get(doc_id, {})
+-            if terms & set(frequencies):
+-                results.append({
+-                    "doc_id": doc_id,
+-                    "score": 1,
+-                    "shard": shard["shard_id"],
+-                    "category": doc.get("category"),
+-                    "tenant": doc.get("tenant"),
+-                    "degraded": False,
+-                    "trace": [],
+-                })
++            score = sum(frequencies.get(term, 0) for term in terms)
++            if score <= 0:
++                continue
++            results.append({
++                "doc_id": doc_id,
++                "score": score,
++                "shard": shard["shard_id"],
++                "category": doc.get("category"),
++                "tenant": doc.get("tenant"),
++                "degraded": False,
++                "trace": [],
++            })
++    results.sort(key=lambda row: (-row["score"], row["doc_id"]))
+     return results[: int(top_k)]
+ 
+ 
+diff --git a/workspace/sc_segments.py b/workspace/sc_segments.py
+index 18fa206..cb10c0d 100644
+--- a/workspace/sc_segments.py
++++ b/workspace/sc_segments.py
+@@ -1,85 +1,38 @@
+ # SPDX-License-Identifier: MIT
+-"""Segment merge and snapshot reads.
++"""Posting segment merging and immutable query snapshots."""
+ 
+-An index shard accumulates posting segments over time. Merging folds
+-several segments into one posting map, honouring tombstones for
+-deleted documents. A frozen snapshot gives a query one complete view
+-of the segments while a merge is in flight, so a reader never sees a
+-half merged state.
+-"""
+ 
+-
+-def merge_segments(segments, tombstones=()):
+-    """Merge posting segments into one posting map.
+-
+-    The current merge concatenates the posting list of each term
+-    across segments in arrival order. Tombstoned identifiers are
+-    recorded by the caller for the next compaction pass.
+-    """
++def merge_segments(segments, tombstones=None):
++    """Merge postings, removing duplicate and tombstoned identifiers."""
++    banned = {str(doc_id) for doc_id in (tombstones or ())}
+     merged = {}
+     for segment in segments:
+-        for term, ids in dict(segment).items():
+-            merged.setdefault(str(term), []).extend(list(ids))
+-    return merged
++        for term, doc_ids in dict(segment).items():
++            ids = merged.setdefault(str(term), set())
++            for doc_id in doc_ids:
++                if str(doc_id) not in banned:
++                    ids.add(str(doc_id))
++    return {
++        term: sorted(ids)
++        for term, ids in sorted(merged.items())
++        if ids
++    }
+ 
+ 
+ def freeze_segments(segments):
+-    """Freeze segments into a snapshot tuple for query reads."""
+-    return tuple(segments)
++    """Capture immutable copies of every segment and posting list."""
++    return tuple(
++        tuple(sorted(
++            (str(term), tuple(str(doc_id) for doc_id in doc_ids))
++            for term, doc_ids in dict(segment).items()
++        ))
++        for segment in segments
++    )
+ 
+ 
+ def query_snapshot(snapshot, term):
+-    """Return the posting list for one term from a snapshot."""
+-    found = []
+-    for segment in snapshot:
+-        found.extend(list(dict(segment).get(str(term), ())))
+-    return found
+-
+-
+-def segment_terms(segments):
+-    """Return the sorted terms present across all segments."""
+-    terms = set()
+-    for segment in segments:
+-        terms.update(str(term) for term in dict(segment))
+-    return sorted(terms)
+-
+-
+-def segment_posting_count(segments):
+-    """Count posting entries across all segments."""
+-    total = 0
+-    for segment in segments:
+-        for ids in dict(segment).values():
+-            total += len(list(ids))
+-    return total
+-
+-
+-def segment_document_ids(segments):
+-    """Return every document id mentioned by any segment."""
++    """Return sorted unique document identifiers from a frozen snapshot."""
+     found = set()
+-    for segment in segments:
+-        for ids in dict(segment).values():
+-            found.update(list(ids))
++    for segment in snapshot:
++        found.update(dict(segment).get(str(term), ()))
+     return sorted(found)
+-
+-
+-def snapshot_summary(snapshot):
+-    """Describe one frozen snapshot for operator reports."""
+-    segments = list(snapshot)
+-    return {
+-        "segments": len(segments),
+-        "terms": segment_terms(segments),
+-        "posting_entries": segment_posting_count(segments),
+-        "documents": segment_document_ids(segments),
+-    }
+-
+-
+-def merge_summary(segments, tombstones=()):
+-    """Describe a merge outcome without exposing posting internals."""
+-    merged = merge_segments(segments, tombstones=tombstones)
+-    return {
+-        "input_segments": len(list(segments)),
+-        "tombstones": sorted(str(item) for item in tombstones),
+-        "merged_terms": sorted(merged),
+-        "merged_entries": sum(len(ids) for ids in merged.values()),
+-        "snapshot": snapshot_summary(freeze_segments(segments)),
+-    }
+diff --git a/workspace/sc_sharding.py b/workspace/sc_sharding.py
+index 979700c..ae67646 100644
+--- a/workspace/sc_sharding.py
++++ b/workspace/sc_sharding.py
+@@ -1,24 +1,15 @@
+ # SPDX-License-Identifier: MIT
+-"""Shard placement for document identifiers.
++"""Deterministic shard placement for document identifiers."""
+ 
+-Placement decides which shard owns a document. The same identifier
+-must always land on the same shard so updates, deletes, and searches
+-agree about ownership, and identifiers as a group should spread over
+-the available shards so no single shard carries the whole corpus
+-while its neighbours sit idle.
+-"""
++import zlib
+ 
+ from sc_validation import require_positive_int
+ 
+ 
+ def shard_for(doc_id, num_shards):
+-    """Return the shard that owns one document identifier.
+-
+-    The current placement hashes the identifier text with the
+-    interpreter hash function and reduces it modulo the shard count.
+-    """
++    """Return the stable owning shard for a document identifier."""
+     count = require_positive_int(num_shards, "num_shards")
+-    return hash(str(doc_id)) % count
++    return zlib.crc32(str(doc_id).encode("utf-8")) % count
+ 
+ 
+ def assignment_table(doc_ids, num_shards):
+@@ -52,6 +43,7 @@ def occupied_shards(doc_ids, num_shards):
+ 
+ def shard_summary(doc_ids, num_shards):
+     """Describe placement balance for a set of identifiers."""
++    doc_ids = list(doc_ids)
+     loads = placement_counts(doc_ids, num_shards)
+     total = sum(loads)
+     return {
+@@ -63,5 +55,5 @@ def shard_summary(doc_ids, num_shards):
+         "average_load": (
+             round(total / len(loads), 4) if loads else 0.0),
+         "sample_assignment": assignment_table(
+-            list(doc_ids)[:4], num_shards),
++            doc_ids[:4], num_shards),
+     }
