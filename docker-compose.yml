@@ -45,13 +45,12 @@ services:
       API_HOST: 0.0.0.0
       API_PORT: "8080"
       REQUIRE_LIVE_INFRA: "1"
+      FIXTURES_DIR: /verify_fixtures
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
     volumes:
-      - ./workspace:/app
-      - ./db/init:/app/db/init:ro
-      - ./fixtures:/app/fixtures:ro
-      - ./instruction.md:/app/instruction.md:ro
+      - ./workspace:/app:ro
+      - ./fixtures:/verify_fixtures:ro
     healthcheck:
       test: ["CMD", "python3", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).read()"]
       interval: 2s
@@ -80,7 +79,7 @@ services:
       - ./workspace:/app
   verify:
     build: .
-    command: ["sh", "-c", "python3 -B searchcap.py stack-check --persist; exec python3 -B -m unittest discover -s tests -v"]
+    command: ["sh", "-c", "python3 -B searchcap.py stack-check --persist; exec python3 -B -m unittest discover -s /verify_tests -t /verify_tests -v"]
     depends_on:
       db:
         condition: service_healthy
@@ -100,16 +99,18 @@ services:
       API_BASE_URL: http://api:8080
       REQUIRE_LIVE_INFRA: "1"
       APP_DIR: /app
-      FIXTURES_DIR: /app/fixtures
-      DB_INIT_DIR: /app/db/init
+      PYTHONPATH: /app
+      INSTRUCTION_PATH: /verify_instruction.md
+      FIXTURES_DIR: /verify_fixtures
+      DB_INIT_DIR: /verify_db
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
     volumes:
-      - ./workspace:/app
-      - ./tests:/app/tests:ro
-      - ./db/init:/app/db/init:ro
-      - ./fixtures:/app/fixtures:ro
-      - ./instruction.md:/app/instruction.md:ro
+      - ./workspace:/app:ro
+      - ./tests:/verify_tests:ro
+      - ./db/init:/verify_db:ro
+      - ./fixtures:/verify_fixtures:ro
+      - ./instruction.md:/verify_instruction.md:ro
     networks:
       - tasknet
 networks:

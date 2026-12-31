@@ -251,6 +251,17 @@ class TestComposeLayout(unittest.TestCase):
             self.assertNotIn(marker, solve_block)
         verify_block = compose_text.split("  verify:", 1)[1]
         self.assertNotIn("network_mode: " + "none", verify_block)
+        self.assertIn(":/app:ro", verify_block)
+        self.assertIn("./tests:/verify_tests:ro", verify_block)
+        self.assertIn("./db/init:/verify_db:ro", verify_block)
+        self.assertIn("./fixtures:/verify_fixtures:ro", verify_block)
+        self.assertIn("./instruction.md:/verify_instruction.md:ro",
+                      verify_block)
+        self.assertIn("PYTHONPATH: /app", verify_block)
+        self.assertIn("/verify_tests", verify_block)
+        for nested in (":/app/tests", ":/app/fixtures", ":/app/db",
+                       ":/app/instruction"):
+            self.assertNotIn(nested, compose_text)
         api_block = compose_text.split("  api:", 1)[1].split(
             "  solve:", 1)[0]
         self.assertNotIn("network_mode: " + "none", api_block)

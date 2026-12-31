@@ -173,6 +173,14 @@ def main(argv=None):
                        "redis-cli"):
             if marker not in text:
                 problems.append("compose marker missing: {}".format(marker))
+        for nested in (":/app/tests", ":/app/fixtures", ":/app/db",
+                       ":/app/instruction"):
+            if nested in text:
+                problems.append(
+                    "nested mount under /app creates workspace "
+                    "mountpoint dirs: {}".format(nested))
+        if "./tests:/verify_tests:ro" not in text:
+            problems.append("verify tests must mount at /verify_tests")
         if text.count("network_mode: " + "none") != 1:
             problems.append(
                 "compose must isolate exactly the solve service")
